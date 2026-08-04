@@ -14,7 +14,11 @@
  * a race, the canvas is gone. Everything else in this file is byte-for-byte the
  * original: same classes, same spacing, same structure.
  */
+import { useLang } from '@/lib/i18n'
+
 export default function Hero() {
+  const { t } = useLang()
+
   return (
     <section className="relative flex min-h-svh flex-col overflow-hidden bg-[radial-gradient(120%_85%_at_58%_-10%,#2d261e_0%,#241f19_38%,#1c1814_72%,#171310_100%)]">
       {/* ⚠ THAT GRADIENT IS NOT DECORATION — IT IS WHAT THE 3D CANVAS USED TO PAINT.
@@ -35,40 +39,38 @@ export default function Hero() {
       <div className="pointer-events-none relative z-10 flex flex-1 flex-col justify-between px-6 py-24 md:px-12">
         <div className="mx-auto w-full max-w-6xl">
           <p className="font-mono text-xs tracking-[0.3em] text-primary md:text-sm">
-            {'// TRANSMISSION 001 — THE LEGEND RETURNS'}
+            {t.hero.kicker}
           </p>
         </div>
 
         <div className="mx-auto w-full max-w-6xl">
           <h1 className="max-w-2xl text-balance font-mono text-4xl font-bold leading-tight tracking-tight md:text-6xl">
-            THINK WELL.
+            {t.hero.title1}
             <br />
-            <span className="text-primary">PLAY HARD.</span>
+            <span className="text-primary">{t.hero.title2}</span>
             <br />
-            {'GROW UP SMART.'}
+            {t.hero.title3}
             <span className="animate-blink text-primary">_</span>
           </h1>
           <p className="mt-6 max-w-md text-pretty leading-relaxed text-muted-foreground">
-            The learning handheld a whole generation grew up with, rebuilt from
-            the ground up on a US$15 board. Same soul. New brain. Open source,
-            and working today.
+            {t.hero.body}
           </p>
           <div className="pointer-events-auto mt-8 flex flex-wrap items-center gap-4">
             <a
               href="#build"
               className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 font-mono text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
             >
-              BUILD YOURS
+              {t.hero.cta}
             </a>
             <a
               href="#features"
               className="inline-flex items-center justify-center rounded-md border border-border bg-secondary/60 px-6 py-3 font-mono text-sm text-secondary-foreground backdrop-blur transition-colors hover:bg-secondary"
             >
-              DISCOVER
+              {t.hero.alt}
             </a>
           </div>
           <p className="mt-6 font-mono text-xs text-muted-foreground">
-            {'// SCROLL'}
+            {t.hero.scroll}
           </p>
         </div>
       </div>

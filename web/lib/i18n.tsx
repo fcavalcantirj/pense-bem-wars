@@ -96,11 +96,11 @@ export const STRINGS = {
     build: {
       kicker: '// 100% OPEN SOURCE — BUILD IT YOURSELF',
       title: 'BUILD YOURS',
-      body: 'There is nothing to buy from us and nothing to sign up for. You buy a US$15 board, flash the code, and it is yours.',
+      body: 'Nothing is for sale here and there is nothing to sign up for. Everyone builds their own: grab a US$15 board, flash the code, and it is yours.',
       steps: [
         {
-          title: 'Buy the board',
-          body: 'A LilyGO T-Display V1.1, about US$15. No wiring — it already has the screen, two buttons and a LiPo charger.',
+          title: 'Get a board',
+          body: 'A LilyGO T-Display V1.1, around US$15 anywhere. No wiring — it already has the screen, two buttons and a LiPo charger.',
           link: 'find one',
         },
         {
@@ -118,7 +118,7 @@ export const STRINGS = {
       nextLink: 'star the repo',
       nextTail: 'if you want it.',
       nextSub: 'That star is the vote. Nothing gets built for an audience of zero.',
-      coffee: '☕ Buy me a coffee — never required',
+      coffee: '☕ buy me a coffee — never required, nothing is owed',
       boardsOne: 'board has said hello',
       boardsMany: 'boards have said hello',
     },
@@ -195,11 +195,11 @@ export const STRINGS = {
     build: {
       kicker: '// 100% CÓDIGO ABERTO — MONTE VOCÊ MESMO',
       title: 'MONTE O SEU',
-      body: 'Não há nada para comprar da gente e nada para se cadastrar. Você compra uma placa de US$ 15, grava o código, e ele é seu.',
+      body: 'Nada aqui está à venda e não há nada para se cadastrar. Cada um monta o seu: pegue uma placa de US$ 15, grave o código, e ele é seu.',
       steps: [
         {
-          title: 'Compre a placa',
-          body: 'Uma LilyGO T-Display V1.1, uns US$ 15. Sem fiação — já vem com a tela, dois botões e carregador de bateria.',
+          title: 'Arrume uma placa',
+          body: 'Uma LilyGO T-Display V1.1, uns US$ 15 em qualquer lugar. Sem fiação — já vem com a tela, dois botões e carregador de bateria.',
           link: 'procurar uma',
         },
         {
@@ -217,7 +217,7 @@ export const STRINGS = {
       nextLink: 'dê uma estrela',
       nextTail: 'se você quiser ele.',
       nextSub: 'A estrela é o voto. Nada é construído para uma plateia de zero pessoas.',
-      coffee: '☕ Me paga um café — nunca obrigatório',
+      coffee: '☕ me paga um café — nunca obrigatório, você não deve nada',
       boardsOne: 'placa disse olá',
       boardsMany: 'placas disseram olá',
     },
