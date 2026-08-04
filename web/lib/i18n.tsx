@@ -86,6 +86,9 @@ export const STRINGS = {
         'The catch, up front: ESP-NOW shares the Wi-Fi channel, so two boards both joined to Wi-Fi have to be on the same network — or the duel drops Wi-Fi for the round. Same room is exactly the case that works.',
       duelNoServer: 'no server · no accounts · no pairing',
       duelNotBuilt: 'not built — this is the design, not a feature',
+      gateNeeds: 'to get built it needs 50 ★ and 5 boards that said hello',
+      gateSoFar: (n: number) => `${n} board${n === 1 ? '' : 's'} so far`,
+      gateCta: '★ star the repo — that is the vote',
       notBuilt: 'not built',
       next: [
         {
@@ -210,6 +213,9 @@ export const STRINGS = {
         'O porém, dito logo: o ESP-NOW divide o canal do Wi-Fi, então duas placas conectadas ao Wi-Fi precisam estar na mesma rede — ou o duelo desliga o Wi-Fi durante a partida. Mesma sala é justamente o caso que funciona.',
       duelNoServer: 'sem servidor · sem conta · sem pareamento',
       duelNotBuilt: 'não construído — isto é o desenho, não um recurso',
+      gateNeeds: 'para ser construído precisa de 50 ★ e 5 placas que disseram olá',
+      gateSoFar: (n: number) => `${n} placa${n === 1 ? '' : 's'} até agora`,
+      gateCta: '★ dê uma estrela no repo — esse é o voto',
       notBuilt: 'não existe',
       next: [
         {

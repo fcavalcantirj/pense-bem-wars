@@ -15,6 +15,8 @@
  * original: same classes, same spacing, same structure.
  */
 import { useLang } from '@/lib/i18n'
+import { useBoardCount } from '@/lib/board-count'
+import { REPO } from '@/lib/links'
 
 
 /* The duel, in ASCII.
@@ -34,8 +36,18 @@ import { useLang } from '@/lib/i18n'
  *
  * ⚠ AND THE REAL LESSON: the first version was "verified" by COUNTING
  * CHARACTERS. Every line was 47 wide and it still rendered as rubble. Character
- * count is not alignment. This one was rendered in GeistMono at the page's own
- * leading and looked at.
+ * count is not alignment.
+ *
+ * ⚠⚠ THE SECOND VERIFICATION WAS ALSO WRONG, and recording that matters more
+ * than the fix. I rendered the art in GeistMono-Bold.ttf from public/fonts —
+ * a leftover file NOTHING references. This site's mono face is JetBrains Mono,
+ * loaded by next/font/google in app/layout.tsx. Checking a render against a font
+ * the page does not use is the same shape of error as counting characters:
+ * a real-looking measurement of the wrong thing.
+ *
+ * What actually makes this safe is simpler and stronger than any single render:
+ * every character here is 7-bit ASCII, and ASCII is uniform-width in ANY
+ * monospaced font. The art cannot misalign while the container is font-mono.
  *
  * ⚠ TWO BUTTONS, SIDE BY SIDE ON THE BOTTOM EDGE — not stacked vertically.
  * The first version stacked them and Felipe caught it against the real board.
@@ -72,7 +84,17 @@ const DUEL = [
   '   OK        SELECT                          OK        SELECT  ',
 ]
 
-function DuelArt({ notBuilt }: { notBuilt: string }) {
+function DuelArt({
+  notBuilt,
+  needs,
+  soFar,
+  cta,
+}: {
+  notBuilt: string
+  needs: string
+  soFar: string
+  cta: string
+}) {
   return (
     <div className="pointer-events-none select-none">
       <pre
@@ -91,15 +113,39 @@ function DuelArt({ notBuilt }: { notBuilt: string }) {
       <p className="mt-4 font-mono text-[0.7rem] tracking-[0.25em] text-primary">
         ESP-NOW
       </p>
-      <p className="mt-1 font-mono text-[0.7rem] text-muted-foreground/70">
-        ⚠ {notBuilt}
-      </p>
+
+      {/* ⚠ THIS USED TO BE DEAD GREY TEXT SAYING "not built" AND NOTHING ELSE.
+          It told a reader the feature is missing and gave them no way to know
+          what missing MEANS or to do anything about it. The page asks for a star
+          three sections later and never once states the actual gate — 50 stars
+          and 5 boards — so "the vote" was an instruction with no scoreboard.
+          Saying what is missing, and how many are in, is the difference between
+          a disclaimer and an invitation. */}
+      <div className="pointer-events-auto mt-3 max-w-md rounded-md border border-primary/30 bg-primary/5 p-3">
+        <p className="font-mono text-[0.7rem] font-bold text-primary">⚠ {notBuilt}</p>
+        <p className="mt-1.5 font-mono text-[0.7rem] leading-relaxed text-muted-foreground">
+          {needs}
+          {' — '}
+          {/* Live, from the same single fetch the header and the stat block use.
+              Absent rather than zero while unknown. */}
+          <span className="text-foreground">{soFar}</span>
+        </p>
+        <a
+          href={REPO}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-block font-mono text-[0.7rem] text-primary underline underline-offset-4 hover:opacity-80"
+        >
+          {cta} →
+        </a>
+      </div>
     </div>
   )
 }
 
 export default function Hero() {
   const { t } = useLang()
+  const { boards } = useBoardCount()
 
   return (
     <section className="relative flex min-h-svh flex-col overflow-hidden bg-[radial-gradient(120%_85%_at_58%_-10%,#2d261e_0%,#241f19_38%,#1c1814_72%,#171310_100%)]">
@@ -170,7 +216,12 @@ export default function Hero() {
           {/* Hidden below md: the phone layout is already full, and this would
               push the CTAs under the fold. */}
           <div className="hidden md:block">
-            <DuelArt notBuilt={t.features.duelNotBuilt} />
+            <DuelArt
+              notBuilt={t.features.duelNotBuilt}
+              needs={t.features.gateNeeds}
+              soFar={boards === null ? '—' : t.features.gateSoFar(boards)}
+              cta={t.features.gateCta}
+            />
           </div>
         </div>
       </div>
