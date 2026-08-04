@@ -73,16 +73,37 @@ import { REPO } from '@/lib/links'
  * ⚠ aria-hidden with a text alternative beside it: to a screen reader this is
  * several hundred punctuation characters, which is noise, not a picture.
  */
-const DUEL = [
-  '+-------------------+                     +-------------------+',
-  '| +---------------+ |                     | +---------------+ |',
-  '| |   PENSE BEM   | |                     | |   PENSE BEM   | |',
-  '| |    ready.     | |   )))   VS   (((    | |    ready.     | |',
-  '| +---------------+ |                     | +---------------+ |',
-  '|  (o)         (o)  |                     |  (o)         (o)  |',
-  '+-------------------+                     +-------------------+',
-  '   OK        SELECT                          OK        SELECT  ',
+/* ⚠ ONE BOARD, TWO LAYOUTS — composed, never re-typed.
+   The desktop art is two of these side by side; the mobile art is two stacked.
+   Writing the mobile version out by hand would be a second drawing of the same
+   hardware, free to drift from this one — and the button count and position on
+   this board have already been wrong once. Compose, and they cannot disagree. */
+const BOARD = [
+  '+-------------------+',
+  '| +---------------+ |',
+  '| |   PENSE BEM   | |',
+  '| |    ready.     | |',
+  '| +---------------+ |',
+  '|  (o)         (o)  |',
+  '+-------------------+',
+  '   OK        SELECT  ',
 ]
+
+const BW = 21                              // every BOARD row is this wide
+const centre = (t: string) => ' '.repeat(Math.floor((BW - t.length) / 2) ).concat(t).padEnd(BW)
+
+/* Desktop: side by side, the radio on the row with "ready." — 63 wide.
+   ⚠ Verified byte-identical to the hand-written version this replaced. */
+const DUEL = BOARD.map(
+  (row, i) => row + (i === 3 ? '   )))   VS   (((    ' : ' '.repeat(BW)) + row,
+)
+
+/* Mobile: stacked, radio between. 21 wide, so it fits a 320px screen at a
+   readable size instead of the ~7px the 63-wide version would need. */
+const DUEL_SM = [...BOARD, centre(') ) )'), centre('VS'), centre('( ( ('), ...BOARD]
+
+/* The rows carrying the radio, for colouring the stacked layout. */
+const SM_LINK = [BOARD.length, BOARD.length + 1, BOARD.length + 2]
 
 function DuelArt({
   notBuilt,
@@ -97,15 +118,30 @@ function DuelArt({
 }) {
   return (
     <div className="pointer-events-none select-none">
+      {/* Desktop: coloured by COLUMN — boards at 0..20 and 42..62, radio 21..41. */}
       <pre
         aria-hidden="true"
-        className="font-mono text-[0.68rem] leading-tight text-muted-foreground/70 lg:text-[0.95rem]"
+        className="hidden font-mono text-[0.68rem] leading-tight text-muted-foreground/70 md:block lg:text-[0.95rem]"
       >
         {DUEL.map((line, i) => (
           <span key={i}>
-            {line.slice(0, 21)}
-            <span className="text-primary">{line.slice(21, 42)}</span>
-            {line.slice(42)}
+            {line.slice(0, BW)}
+            <span className="text-primary">{line.slice(BW, BW * 2)}</span>
+            {line.slice(BW * 2)}
+            {'\n'}
+          </span>
+        ))}
+      </pre>
+
+      {/* Mobile: coloured by LINE, because stacking puts the radio on its own
+          rows rather than in a column. Same board, different composition. */}
+      <pre
+        aria-hidden="true"
+        className="font-mono text-[0.8rem] leading-tight text-muted-foreground/70 md:hidden"
+      >
+        {DUEL_SM.map((line, i) => (
+          <span key={i} className={SM_LINK.includes(i) ? 'text-primary' : undefined}>
+            {line}
             {'\n'}
           </span>
         ))}
@@ -213,9 +249,9 @@ export default function Hero() {
           </p>
           </div>
 
-          {/* Hidden below md: the phone layout is already full, and this would
-              push the CTAs under the fold. */}
-          <div className="hidden md:block">
+          {/* Shown on BOTH now — the stacked layout is narrow enough for a
+              phone, which the 63-wide desktop art never was. */}
+          <div>
             <DuelArt
               notBuilt={t.features.duelNotBuilt}
               needs={t.features.gateNeeds}
