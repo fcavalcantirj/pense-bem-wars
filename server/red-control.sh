@@ -24,11 +24,38 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
-SRC=main.go
-BAK=$(mktemp)
-cp "$SRC" "$BAK"
-restore() { cp "$BAK" "$SRC"; }
-trap 'restore; rm -f "$BAK"' EXIT
+# ⚠ TWO SOURCES NOW. The signature lives in sign.go, and a harness that only
+# ever mutated main.go would report a clean sweep while every guard in the other
+# file was untested — the exact "green because it looked nowhere" shape this
+# script exists to catch.
+SRCS=(main.go sign.go)
+# ⚠ THE BACKUP IS KEPT INSIDE THE REPO, NOT IN $TMPDIR, AND THAT IS A SCAR.
+#   With mktemp -d, a run that was killed mid-mutation left the tree MUTATED and
+#   the next run's restore silently failed with "No such file or directory" —
+#   so mutations ACCUMULATED across runs and the harness became the bug it
+#   exists to catch. Two fixes, both load-bearing:
+#     · the backup lives next to the source, gitignored, and is verified
+#       non-empty before every restore;
+#     · a missing backup HALTS. Continuing with a mutated tree is the one
+#       outcome worse than not running at all.
+BAKDIR=.red-control-backup
+mkdir -p "$BAKDIR"
+for f in "${SRCS[@]}"; do
+  cp "$f" "$BAKDIR/$f" || { echo "❌ cannot back up $f"; exit 1; }
+  [ -s "$BAKDIR/$f" ] || { echo "❌ backup of $f is empty"; exit 1; }
+done
+restore() {
+  local f
+  for f in "${SRCS[@]}"; do
+    if [ ! -s "$BAKDIR/$f" ]; then
+      echo "❌ BACKUP OF $f IS GONE — refusing to continue with a possibly mutated tree." >&2
+      echo "   Restore by hand from git before running this again." >&2
+      exit 1
+    fi
+    cp "$BAKDIR/$f" "$f"
+  done
+}
+trap 'restore; rm -rf "$BAKDIR"' EXIT
 
 TESTS=(
   TestAddReportsWhetherTheBoardWasNew
@@ -39,6 +66,21 @@ TESTS=(
   TestRejectsWhatIsNotOurFirmware
   TestReloadSeesExactlyWhatWasAccepted
   TestCorsAndMethods
+  TestSignMatchesRFC4231Vectors
+  TestVerifierAcceptsItsOwnKey
+  TestVerifierRejects
+  TestRefusesToStartWithoutAKeyWhenSignaturesMatter
+  TestUnsignedBoardIsCountedButNotSigned
+  TestSignedBoardCountsInBoth
+  TestAWrongSignatureIsMarkedUnsignedNotRejected
+  TestRequireModeRejectsUnsignedAndStoresNothing
+  TestAKnownBoardUpgradesFromUnsignedToSigned
+  TestSignedNeverDowngrades
+  TestSignedFlagSurvivesRestart
+  TestLegacyTwoColumnRowLoadsAsUnsigned
+  TestASignatureCannotBeMovedToAnotherBody
+  TestPreflightAdvertisesTheSignatureHeader
+  TestAFailedWriteIsA500AndDoesNotCount
 )
 
 fail=0
@@ -54,16 +96,16 @@ else
 fi
 
 # ---- mutation driver -------------------------------------------------------
-# mutate <label> <sed-expression> <must-be-caught-by...>
+# mutate <file> <label> <sed-expression> <must-be-caught-by...>
 mutate() {
-  local label="$1" expr="$2"; shift 2
+  local file="$1" label="$2" expr="$3"; shift 3
   local expected=("$@")
 
   restore
-  sed -i '' "$expr" "$SRC"
+  sed -i '' "$expr" "$file"
 
   # RULE 2: the patch must have actually changed something.
-  if cmp -s "$SRC" "$BAK"; then
+  if cmp -s "$file" "$BAKDIR/$file"; then
     echo "── $label"
     echo "   ❌ MUTATION DID NOT APPLY — the sed matched nothing. Not a proof."
     fail=1
@@ -79,12 +121,20 @@ mutate() {
   fi
 
   # RULE 3: record which tests notice, not merely that one does.
-  local caught=() missed=()
+  #
+  # ⚠ ONE `go test` RUN, NOT ONE PER TEST. The per-test loop this replaces cost
+  # ~360 process starts and timed out before finishing, which left a mutated
+  # source on disk — the harness silently became the bug. -json names every
+  # failing test in a single pass.
+  local out caught=() missed=()
+  out=$(go test -json -timeout 60s ./... 2>/dev/null)
+  local failed
+  failed=$(printf '%s' "$out" | sed -n 's/.*"Action":"fail".*"Test":"\([^"]*\)".*/\1/p' | sort -u)
   for t in "${TESTS[@]}"; do
-    if go test -run "^${t}\$" ./... >/dev/null 2>&1; then
-      missed+=("$t")
-    else
+    if printf '%s\n' "$failed" | grep -qx "$t"; then
       caught+=("$t")
+    else
+      missed+=("$t")
     fi
   done
 
@@ -116,43 +166,111 @@ echo
 #    ⚠ MEASURED, NOT ASSUMED: TestCountsDistinctBoards stays GREEN here, and so
 #    does TestCountSurvivesRestart. Both read len(s.seen) — a map, which dedups
 #    on its own — so the assertion and the guard share a term and cannot
-#    disagree. Those tests prove Go maps are maps. Only the two checks that look
-#    at something OTHER than the count can see this: add()'s boolean, and the
-#    bytes on disk. That is the whole reason both exist, and naming them here is
-#    what stops someone "simplifying" them away later.
-mutate "dedup removed — a reboot counts as a new board" \
-  's|if _, dup := s.seen\[id\]; dup {|if _, dup := s.seen[id]; false \&\& dup {|' \
-  TestAddReportsWhetherTheBoardWasNew TestStoresTheIdentityNotJustTheCount
+#    disagree. Those tests prove Go maps are maps. Only the checks that look at
+#    something OTHER than the count can see this: the bytes on disk.
+#
+#    ⚠ AND THE SET OF CATCHERS SHRANK WHEN THE GUARD GAINED THE SIGNED LATCH.
+#    The old guard was `if dup { return false }` followed by `return true`, so
+#    deleting it made add() answer TRUE for a repeat boot and
+#    TestAddReportsWhetherTheBoardWasNew saw it. The guard now ends in
+#    `return !known`, computed independently — so the boolean stays correct even
+#    with the guard gone, and that canary no longer fires. Recorded rather than
+#    quietly dropped, because "this test used to catch this" is precisely the
+#    kind of fact that rots into a false sense of coverage.
+mutate main.go "dedup removed — a reboot rewrites its row" \
+  's|if known \&\& (prevSigned \|\| !signed) {|if false {|' \
+  TestStoresTheIdentityNotJustTheCount TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 2. Loosen the UUID validator to accept anything — including a MAC address.
-mutate "uuid validator loosened to accept anything" \
+mutate main.go "uuid validator loosened to accept anything" \
   's|^var uuidRe = regexp.MustCompile(.*)$|var uuidRe = regexp.MustCompile(`^.*$`)|' \
   TestRejectsWhatIsNotOurFirmware
 
 # 3. Drop the single-route guard: every path becomes the endpoint.
-mutate "one-route guard removed" \
+mutate main.go "one-route guard removed" \
   's|if r.URL.Path != "/hello" {|if false {|' \
   TestOnlyOneRouteExists
 
 # 4. Never load the existing file at startup: the count silently resets to zero
 #    on every restart, and every known board re-counts.
-mutate "startup no longer loads the store from disk" \
+mutate main.go "startup no longer loads the store from disk" \
   's|if uuidRe.MatchString(id) {|if false \&\& uuidRe.MatchString(id) {|' \
   TestCountSurvivesRestart
 
 # 5. Accept an over-long build stamp — unbounded data written to disk.
-mutate "version length cap removed" \
+mutate main.go "version length cap removed" \
   's|if len(h.V) > maxVersionLen |if false \&\& len(h.V) > maxVersionLen |' \
   TestRejectsWhatIsNotOurFirmware
 
 # 6. Stop writing to disk entirely: in-memory count looks perfect until restart.
 #    ⚠ This is the one a count-only assertion would MISS — it is caught by the
 #    identity test, which reads the file, and that is why that test exists.
-mutate "writes to disk removed (in-memory only)" \
+mutate main.go "writes to disk removed (in-memory only)" \
   's|if _, err := s.f.WriteString(id + "\\t" + version + "\\n"); err != nil {|if _, err := io.Discard.Write(nil); err != nil {|' \
   TestStoresTheIdentityNotJustTheCount TestCountSurvivesRestart
 
 
+
+
+# ── the signature handshake ──────────────────────────────────────────────────
+
+# 7. The verifier waves everything through. This is the mutation that matters
+#    most: `signed` would climb with every forged POST and the one number the
+#    gate is supposed to be able to trust becomes the one anyone can move.
+#
+#    ⚠ Note which tests do NOT catch it. An unsigned request still fails the
+#    length check, so the "unsigned board" tests stay green — only the ones that
+#    send a WRONG 64-char signature can see this. That asymmetry is the reason
+#    TestAWrongSignatureIsMarkedUnsignedNotRejected exists as its own case
+#    rather than being folded into the unsigned one.
+mutate sign.go "verifier accepts any signature" \
+  's|return hmac.Equal(\[\]byte(header), \[\]byte(sign(v.key, body)))|return true|' \
+  TestVerifierRejects TestAWrongSignatureIsMarkedUnsignedNotRejected TestASignatureCannotBeMovedToAnotherBody
+
+# 8. The verifier rejects everything. Quieter and nastier than the above: no
+#    error anywhere, `boards` keeps climbing, `signed` simply never moves — and
+#    the honest reading of that number is "every board out there is forged".
+mutate sign.go "verifier rejects even a correct signature" \
+  's|return hmac.Equal(\[\]byte(header), \[\]byte(sign(v.key, body)))|return false|' \
+  TestVerifierAcceptsItsOwnKey TestSignedBoardCountsInBoth
+
+# 9. Start with no key at all. The service would look perfectly healthy and mark
+#    every board in the world unsigned.
+mutate sign.go "empty key no longer refuses to start" \
+  's|if key == "" \&\& mode != modeOff {|if false {|' \
+  TestRefusesToStartWithoutAKeyWhenSignaturesMatter
+
+# 10. The upgrade latch is gone: a board already in the file can never become
+#     signed. ⚠ THIS IS THE DEFECT THAT WOULD HAVE SHIPPED. The live box already
+#     holds a two-column row written before signing existed; without the latch
+#     that board stays unsigned forever with a working key, and `signed` reads 0
+#     while everything appears to function.
+mutate main.go "upgrade latch only — dedup intact, but signed can never be reached" \
+  's|if known \&\& (prevSigned \|\| !signed) {|if known {|' \
+  TestAKnownBoardUpgradesFromUnsignedToSigned
+
+# 11. The signed column is never written as 1, so the flag dies at restart.
+mutate main.go "signed flag never persisted" \
+  's|^\tflag := "0"$|\tflag := "0"; _ = signed|' \
+  TestSignedFlagSurvivesRestart TestAKnownBoardUpgradesFromUnsignedToSigned
+
+# 12. The loader ignores the signed column: every restart silently un-signs the
+#     whole fleet. In-memory it looks right until the process bounces.
+mutate main.go "reload ignores the signed column" \
+  's|signed := len(fields) > 2 \&\& fields\[2\] == "1"|signed := false|' \
+  TestSignedFlagSurvivesRestart
+
+# 13. require mode stops requiring. The mode still reports itself as `require`
+#     in the startup log, which is what makes this worth pinning.
+mutate main.go "require mode no longer rejects unsigned requests" \
+  's|if !signed \&\& v.mode == modeRequire {|if false {|' \
+  TestRequireModeRejectsUnsignedAndStoresNothing
+
+# 14. CORS echoes whatever origin it is handed. Behind a shared 30s proxy cache
+#     that hands one visitor's origin to the next.
+mutate main.go "CORS echoes any origin instead of the allowlist" \
+  's|allowedOrigins\[origin\] {|origin != "" {|' \
+  TestCorsAndMethods
 
 # ---- stage final: green control again --------------------------------------
 restore
@@ -182,6 +300,16 @@ cat <<'BLIND'
      hello", never "users" — that is a wording rule, not something a test holds.
    · nginx. Rate limiting, TLS and caching live in the vhost config, not in Go,
      so no test in this file touches them.
+   · Signature TIMING. valid() uses hmac.Equal for constant-time comparison, and
+     swapping it for == is behaviour-neutral — no test here can see it, so it is
+     deliberately NOT a mutation above. A mutation no test catches would be
+     reported as a hole; this one is a known limit, and the difference between
+     those two matters.
+   · The SECRECY of the key. Nothing here can check that the key is absent from
+     the public firmware repo — and the key is in that repo's gitignored
+     secrets.h precisely so a stranger's build works. `signed` raises the cost
+     of forgery from one curl to reading the source. It does not remove it, and
+     no test can make it do so.
 BLIND
 
 echo

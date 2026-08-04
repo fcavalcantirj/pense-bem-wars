@@ -20,13 +20,19 @@
 //     keep it.
 //   - No IP addresses. nginx does rate limiting; nothing lands here.
 //
-// ⚠ THE COUNT IS SPOOFABLE WITH ONE curl. That is accepted. It is a decision
-// aid for the project's author, not a metric anyone should defend, and every
-// surface that shows it must say "boards that said hello", never "users".
+// ⚠ THE COUNT IS SPOOFABLE. `boards` counts anything well-formed, and one curl
+// still moves it — that is accepted, and every surface that shows it must say
+// "boards that said hello", never "users".
+//
+// `signed` is the number beside it that a drive-by cannot move: it counts the
+// boards that proved knowledge of a key. See sign.go for why that is a cost
+// increase and NOT a lock — the key ships in public firmware, so anyone willing
+// to read the repo has it. Two numbers, both published, neither oversold.
 //
 // Storage is an append-only text file: one accepted UUID per line, with the
-// build stamp it first reported. Not a database — deliberately. The most
-// minimal store is the one hardest to quietly grow into a game server.
+// build stamp it first reported and whether it has ever signed. Not a database
+// — deliberately. The most minimal store is the one hardest to quietly grow
+// into a game server.
 package main
 
 import (
@@ -62,22 +68,39 @@ var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-
 // versionRe bounds the build stamp to the shape git describe produces.
 var versionRe = regexp.MustCompile(`^[A-Za-z0-9._\-]+$`)
 
+// allowedOrigins is the CORS allowlist for the browser that renders the count.
+//
+// ⚠ A FIXED SET, NEVER AN ECHO OF THE REQUEST. This response is cached by nginx
+// and shared between visitors, so echoing $http_origin would hand one visitor's
+// origin to the next. The scheme is part of the match: http:// is not the site.
+//
+// ⚠ AND IT PROTECTS NOTHING. CORS is enforced by browsers. It stops another
+// website's JavaScript from reading this; it does not stop curl, a server-side
+// fetch, or an extension — and the number is rendered on a public page anyway.
+// Hygiene, not access control. Do not let this line get promoted in the retelling.
+var allowedOrigins = map[string]bool{
+	"https://pense-bem-wars.com":     true,
+	"https://www.pense-bem-wars.com": true,
+}
+
 type hello struct {
 	ID string `json:"id"`
 	V  string `json:"v"`
 }
 
 // store is the whole persistence layer: a set in memory, an append-only file on
-// disk. The file IS the set — a UUID is written exactly once, on first sight —
-// so it never grows with repeat boots and needs no compaction.
+// disk. The file IS the set — a UUID is written on first sight, and at most once
+// more if it later proves a signature — so it never grows with repeat boots and
+// needs no compaction.
 type store struct {
-	mu   sync.Mutex
-	seen map[string]struct{}
+	mu sync.Mutex
+	// seen maps a board to whether it has EVER arrived correctly signed.
+	seen map[string]bool
 	f    *os.File
 }
 
 func openStore(path string) (*store, error) {
-	s := &store{seen: make(map[string]struct{})}
+	s := &store{seen: make(map[string]bool)}
 
 	// Load whatever is already on disk. A missing file is a first run, not an
 	// error; anything else is fatal, because starting with a silently empty set
@@ -89,10 +112,19 @@ func openStore(path string) (*store, error) {
 	if err == nil {
 		sc := bufio.NewScanner(existing)
 		for sc.Scan() {
-			id, _, _ := strings.Cut(strings.TrimSpace(sc.Text()), "\t")
-			if uuidRe.MatchString(id) {
-				s.seen[id] = struct{}{}
+			// ⚠ IDENTITY IS THE FIRST FIELD AND ONLY THE FIRST FIELD, so a
+			// two-column row written before signing existed still loads. The
+			// row already on the live box is one of those.
+			fields := strings.Split(strings.TrimSpace(sc.Text()), "\t")
+			id := fields[0]
+			if !uuidRe.MatchString(id) {
+				continue
 			}
+			// ⚠ LAST LINE WINS. That is what lets an already-stored board be
+			// upgraded to signed by appending, rather than rewriting a file
+			// whose whole virtue is that it is append-only.
+			signed := len(fields) > 2 && fields[2] == "1"
+			s.seen[id] = s.seen[id] || signed
 		}
 		cerr := sc.Err()
 		existing.Close()
@@ -110,14 +142,26 @@ func openStore(path string) (*store, error) {
 }
 
 // add records a board. Returns true if this UUID had never been seen.
-func (s *store) add(id, version string) (bool, error) {
+//
+// ⚠ THE SIGNED FLAG IS A ONE-WAY LATCH, and it writes a second line when it
+// flips. Without that, a board already in the file could never become signed —
+// dedup means it never writes again — so the live board, stored before signing
+// existed, would sit unsigned forever with a perfectly working key, and the one
+// number the gate can trust would be dead on arrival.
+func (s *store) add(id, version string, signed bool) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if _, dup := s.seen[id]; dup {
+	prevSigned, known := s.seen[id]
+	if known && (prevSigned || !signed) {
 		return false, nil
 	}
-	if _, err := s.f.WriteString(id + "\t" + version + "\n"); err != nil {
+
+	flag := "0"
+	if signed {
+		flag = "1"
+	}
+	if _, err := s.f.WriteString(id + "\t" + version + "\t" + flag + "\n"); err != nil {
 		return false, err
 	}
 	// fsync: a board reports once per boot and may never report again. Losing
@@ -125,8 +169,12 @@ func (s *store) add(id, version string) (bool, error) {
 	if err := s.f.Sync(); err != nil {
 		return false, err
 	}
-	s.seen[id] = struct{}{}
-	return true, nil
+	// Plain assignment, not `signed || prevSigned`: the guard above returns
+	// early whenever prevSigned is true, so the only rows reaching here are a
+	// brand-new board or an unsigned one being upgraded. A defensive OR that
+	// can never fire reads like a safety net and is one more thing to believe.
+	s.seen[id] = signed
+	return !known, nil
 }
 
 func (s *store) count() int {
@@ -135,9 +183,31 @@ func (s *store) count() int {
 	return len(s.seen)
 }
 
+func (s *store) signedCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, signed := range s.seen {
+		if signed {
+			n++
+		}
+	}
+	return n
+}
+
 func (s *store) Close() error { return s.f.Close() }
 
-func handler(s *store) http.HandlerFunc {
+// cors sets the allowlisted origin header, if the caller sent one we serve.
+func cors(w http.ResponseWriter, r *http.Request) {
+	// Vary is not optional here: the response body is identical but the header
+	// is not, and this sits behind a shared proxy cache.
+	w.Header().Set("Vary", "Origin")
+	if origin := r.Header.Get("Origin"); allowedOrigins[origin] {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+	}
+}
+
+func handler(s *store, v *verifier) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// ⚠ ONE ROUTE. Everything else is a 404, and a test pins that.
 		if r.URL.Path != "/hello" {
@@ -145,15 +215,16 @@ func handler(s *store) http.HandlerFunc {
 			return
 		}
 
-		// The count is public and carries no credentials, so a wildcard is
-		// honest rather than lax — there is nothing here to protect.
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		cors(w, r)
 
 		switch r.Method {
 		case http.MethodGet:
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "public, max-age=30")
-			json.NewEncoder(w).Encode(map[string]int{"boards": s.count()})
+			json.NewEncoder(w).Encode(map[string]int{
+				"boards": s.count(),
+				"signed": s.signedCount(),
+			})
 
 		case http.MethodPost:
 			var h hello
@@ -174,7 +245,20 @@ func handler(s *store) http.HandlerFunc {
 				http.Error(w, "bad version", http.StatusBadRequest)
 				return
 			}
-			if _, err := s.add(h.ID, h.V); err != nil {
+
+			// ⚠ SHAPE IS CHECKED BEFORE THE KEY IS, and the order is
+			// observable. Rubbish answers 400 even in require mode; answering
+			// 401 would tell a prober the body was fine and only the key was
+			// missing, which is half the work done for them.
+			signed := v.valid(body, r.Header.Get(signHeader))
+			if !signed && v.mode == modeRequire {
+				// ⚠ ONE MESSAGE FOR "missing" AND "wrong" ALIKE. Two would say
+				// which half to keep working on.
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return
+			}
+
+			if _, err := s.add(h.ID, h.V, signed); err != nil {
 				log.Printf("write failed: %v", err)
 				http.Error(w, "storage", http.StatusInternalServerError)
 				return
@@ -185,6 +269,7 @@ func handler(s *store) http.HandlerFunc {
 
 		case http.MethodOptions:
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", signHeader+", Content-Type")
 			w.WriteHeader(http.StatusNoContent)
 
 		default:
@@ -207,17 +292,31 @@ func main() {
 	addr := env("HELLO_ADDR", "127.0.0.1:8899")
 	path := env("HELLO_STORE", "boards.tsv")
 
+	mode, err := parseMode(os.Getenv("HELLO_HMAC_MODE"))
+	if err != nil {
+		log.Fatalf("bad config: %v", err)
+	}
+	// ⚠ FAIL FAST ON A MISSING KEY. Starting anyway would answer 200 to
+	// everything and mark every board unsigned, so `signed` would read 0 and
+	// the honest reading of that is "every board out there is forged". A typo
+	// in an env file must stop the service, not invert a number silently.
+	v, err := newVerifier(os.Getenv("HELLO_HMAC_KEY"), mode)
+	if err != nil {
+		log.Fatalf("bad config: %v", err)
+	}
+
 	s, err := openStore(path)
 	if err != nil {
 		log.Fatalf("cannot open store %q: %v", path, err)
 	}
 	defer s.Close()
 
-	log.Printf("hello: listening on %s, store %s, %d boards known", addr, path, s.count())
+	log.Printf("hello: listening on %s, store %s, %d boards known (%d signed), hmac mode %s",
+		addr, path, s.count(), s.signedCount(), mode)
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           handler(s),
+		Handler:           handler(s, v),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
