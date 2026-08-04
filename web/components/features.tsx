@@ -2,9 +2,9 @@
 
 import { WifiOff, Binary, CircleDot, BookOpen, Swords, Sprout, Trophy } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
+import { BOARD, REPO } from '@/lib/links'
 
-const REPO = 'https://github.com/fcavalcantirj/pense-bem-esp32'
-const BOARD = 'https://www.aliexpress.com/w/wholesale-lilygo-t-display-esp32.html'
+
 
 
 /* ⚠ Icons live here, copy lives in lib/i18n.tsx — the two lists are indexed

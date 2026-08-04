@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { Cpu, Download, Gamepad2 } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 import { useBoardCount } from '@/lib/board-count'
+import { BOARD, BOOKS, COFFEE, REPO } from '@/lib/links'
 
 /**
  * ⚠ THIS SECTION USED TO SOLICIT MONEY, AND REPLACING IT CAME BEFORE ALL OTHER
@@ -17,10 +18,7 @@ import { useBoardCount } from '@/lib/board-count'
  * and it says nothing is owed.
  */
 
-const REPO = 'https://github.com/fcavalcantirj/pense-bem-esp32'
-const BOOKS = 'https://datassette.org/livros/pense-bem'
-const COFFEE = 'https://buymeacoffee.com/fcavalcantirj'
-const BOARD = 'https://www.aliexpress.com/w/wholesale-lilygo-t-display-esp32.html'
+
 
 /* ⚠ Icons and links here, copy in lib/i18n.tsx — indexed together. */
 const STEP_ICONS = [Cpu, Download, Gamepad2]

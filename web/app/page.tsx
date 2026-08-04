@@ -5,6 +5,7 @@ import Features from '@/components/features'
 import BuildYours from '@/components/build-yours'
 import { LangProvider, LangToggle, useLang } from '@/lib/i18n'
 import { BoardCountProvider, useBoardCount } from '@/lib/board-count'
+import { REPO } from '@/lib/links'
 
 /**
  * ⚠ THIS REPLACED A STATIC "SYS.ONLINE" STRING — decorative text shaped like
@@ -54,7 +55,7 @@ function ForkRibbon() {
   const { t } = useLang()
   return (
     <a
-      href="https://github.com/fcavalcantirj/pense-bem-esp32"
+      href={REPO}
       target="_blank"
       rel="noreferrer"
       className="fixed bottom-4 left-4 z-50 hidden rounded-md border border-border bg-card/90 px-3 py-2 font-mono text-xs text-muted-foreground backdrop-blur transition-colors hover:border-primary/50 hover:text-primary sm:block"
