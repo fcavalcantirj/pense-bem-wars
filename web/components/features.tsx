@@ -4,6 +4,7 @@ import { WifiOff, Binary, CircleDot, BookOpen, Swords, Sprout, Trophy } from 'lu
 import { useLang } from '@/lib/i18n'
 
 const REPO = 'https://github.com/fcavalcantirj/pense-bem-esp32'
+const BOARD = 'https://www.aliexpress.com/w/wholesale-lilygo-t-display-esp32.html'
 
 
 /* ⚠ Icons live here, copy lives in lib/i18n.tsx — the two lists are indexed
@@ -45,12 +46,28 @@ export default function Features() {
 
         {/* Spec strip */}
         <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-border pt-10 md:grid-cols-4">
-          {t.features.specs.map(([term, def]) => (
+          {t.features.specs.map(([term, def], i) => (
             <div key={term}>
               <dt className="font-mono text-xs tracking-widest text-muted-foreground">
                 {term}
               </dt>
-              <dd className="mt-2 font-mono text-sm text-foreground">{def}</dd>
+              {/* ⚠ The BOARD row was dead text naming a part you then had to go
+                  hunt for. The AliExpress URL already existed in the codebase —
+                  it was only reachable as step 1's link, three sections away. */}
+              <dd className="mt-2 font-mono text-sm text-foreground">
+                {i === 0 ? (
+                  <a
+                    href={BOARD}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary underline underline-offset-4 hover:opacity-80"
+                  >
+                    {def}
+                  </a>
+                ) : (
+                  def
+                )}
+              </dd>
             </div>
           ))}
         </dl>
@@ -65,6 +82,23 @@ export default function Features() {
           <p className="mt-4 max-w-lg text-pretty text-sm leading-relaxed text-muted-foreground">
             {t.features.nextBody}
           </p>
+
+          {/* ⚠ HOW it would work. A roadmap without a mechanism is a wish, and
+              this section's whole credibility is that it does not oversell.
+              The constraint ships WITH the promise on purpose: a limitation
+              named up front is information; the same one discovered later is a
+              broken promise. */}
+          <div className="mt-8 max-w-2xl rounded-lg border border-border bg-card p-6">
+            <h3 className="font-mono text-sm font-bold text-primary">
+              {t.features.nextHowTitle}
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {t.features.nextHowBody}
+            </p>
+            <p className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground/80">
+              {t.features.nextHowCaveat}
+            </p>
+          </div>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-3">
             {t.features.next.map((f, i) => (

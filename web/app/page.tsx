@@ -34,6 +34,36 @@ function LiveCount() {
   )
 }
 
+/**
+ * ⚠ BOTTOM-LEFT, NOT THE CLASSIC TOP-RIGHT 45° RIBBON.
+ *
+ * The top-right corner is already the fixed header — language toggle and the
+ * live board count — and at 320px that row is full. A corner ribbon there would
+ * sit on top of them; a top-LEFT one would sit on the PB//2.0 wordmark. So it
+ * goes bottom-left, where nothing else lives at any breakpoint.
+ *
+ * Also not a rotated banner: this page is flat type on black with square
+ * bordered cards, and a 45° graphic stapled to the corner is from a different
+ * design language. Same card idiom, same tokens, no new colours.
+ *
+ * ⚠ Hidden from screen readers as a duplicate — the repo is already linked in
+ * the copy several times, and a fixed decorative link repeated in the tab order
+ * is noise for anyone navigating by keyboard.
+ */
+function ForkRibbon() {
+  const { t } = useLang()
+  return (
+    <a
+      href="https://github.com/fcavalcantirj/pense-bem-esp32"
+      target="_blank"
+      rel="noreferrer"
+      className="fixed bottom-4 left-4 z-50 hidden rounded-md border border-border bg-card/90 px-3 py-2 font-mono text-xs text-muted-foreground backdrop-blur transition-colors hover:border-primary/50 hover:text-primary sm:block"
+    >
+      <span className="text-primary">{'//'}</span> {t.build.forkRibbon}
+    </a>
+  )
+}
+
 function Shell() {
   const { t } = useLang()
 
@@ -54,6 +84,8 @@ function Shell() {
         <Features />
         <BuildYours />
       </main>
+
+      <ForkRibbon />
 
       <footer className="border-t border-border px-6 py-8 md:px-12">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">

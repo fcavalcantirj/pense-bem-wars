@@ -76,6 +76,14 @@ export const STRINGS = {
       nextTitle: "WHAT'S NEXT — IF ENOUGH PEOPLE WANT IT",
       nextBody:
         'None of this exists. It gets built if enough people want it, and not otherwise — so the vote is a star on the repo.',
+      // ⚠ HOW it would work, because a roadmap without a mechanism is a wish.
+      //   And the constraint is stated with it: a limitation named up front is
+      //   information, the same one discovered later is a broken promise.
+      nextHowTitle: 'How the duels would work',
+      nextHowBody:
+        'Board to board over ESP-NOW — the same radio already in the firmware. No server, no accounts, no pairing: two boards in the same room talk to each other directly.',
+      nextHowCaveat:
+        'The catch, up front: ESP-NOW shares the Wi-Fi channel, so two boards both joined to Wi-Fi have to be on the same network — or the duel drops Wi-Fi for the round. Same room is exactly the case that works.',
       notBuilt: 'not built',
       next: [
         {
@@ -127,6 +135,17 @@ export const STRINGS = {
       // are fake — the stamp cannot support that claim.
       buildsSplit: (official: number, community: number) =>
         `${official} on a release · ${community} built their own`,
+      videosKicker: '// SEE IT RUNNING',
+      videos: [
+        ['Playing it', 'code entry, a question, an answer'],
+        ['The boot animation', 'particles assembling into the title'],
+        ['An over-the-air fix landing', 'a rendering bug caught on camera, fixed, reflashed — the board never moved'],
+      ],
+      priceLead: 'The whole thing costs',
+      priceValue: '~US$15',
+      priceTail: 'one board. The code is free, the books are free, and there is nothing to buy from me.',
+      boardBuy: 'find the board →',
+      forkRibbon: 'fork me on github',
       statKicker: 'BOARDS THAT SAID HELLO',
     },
     footer: {
@@ -182,6 +201,11 @@ export const STRINGS = {
       nextTitle: 'O QUE VEM DEPOIS — SE GENTE SUFICIENTE QUISER',
       nextBody:
         'Nada disso existe ainda. Só será construído se gente suficiente quiser — e o voto é uma estrela no repositório.',
+      nextHowTitle: 'Como os duelos funcionariam',
+      nextHowBody:
+        'De placa para placa via ESP-NOW — o mesmo rádio que já está no firmware. Sem servidor, sem conta, sem pareamento: duas placas na mesma sala conversam direto.',
+      nextHowCaveat:
+        'O porém, dito logo: o ESP-NOW divide o canal do Wi-Fi, então duas placas conectadas ao Wi-Fi precisam estar na mesma rede — ou o duelo desliga o Wi-Fi durante a partida. Mesma sala é justamente o caso que funciona.',
       notBuilt: 'não existe',
       next: [
         {
@@ -229,6 +253,17 @@ export const STRINGS = {
       boardsMany: 'placas disseram olá',
       buildsSplit: (official: number, community: number) =>
         `${official} em release · ${community} compilaram a sua`,
+      videosKicker: '// VEJA FUNCIONANDO',
+      videos: [
+        ['Jogando', 'digitar o código, uma pergunta, uma resposta'],
+        ['A animação de boot', 'partículas se juntando no título'],
+        ['Uma correção chegando pelo ar', 'um bug de tela pego na câmera, corrigido e regravado — sem encostar na placa'],
+      ],
+      priceLead: 'Tudo isso custa',
+      priceValue: '~US$15',
+      priceTail: 'uma placa. O código é livre, os livros são livres, e não há nada para comprar de mim.',
+      boardBuy: 'achar a placa →',
+      forkRibbon: 'me fork no github',
       statKicker: 'PLACAS QUE DISSERAM OLÁ',
     },
     footer: {

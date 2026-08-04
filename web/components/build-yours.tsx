@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { Cpu, Download, Gamepad2 } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 import { useBoardCount } from '@/lib/board-count'
@@ -23,6 +24,16 @@ const BOARD = 'https://www.aliexpress.com/w/wholesale-lilygo-t-display-esp32.htm
 
 /* ⚠ Icons and links here, copy in lib/i18n.tsx — indexed together. */
 const STEP_ICONS = [Cpu, Download, Gamepad2]
+
+/* The three videos, in the order the firmware README lists them.
+   ⚠ LINKED, NOT EMBEDDED. Google Drive /preview iframes are heavy, slow, and
+   look nothing like this page — three of them would dominate a section that is
+   otherwise flat type on black. */
+const VIDEOS = [
+  'https://drive.google.com/file/d/1xkHbjNFMxeBf9py2WNtwjVqcgYjH4kDP/preview',
+  'https://drive.google.com/file/d/15JBqlwcrhhBKz7v20fLi9zfxgVIpkNsA/preview',
+  'https://drive.google.com/file/d/1ibkhmrhZjWPmG_aU1f9fXT4cUaFk4v45/preview',
+]
 const STEP_LINKS = [BOARD, REPO, BOOKS]
 
 /**
@@ -98,6 +109,41 @@ export default function BuildYours() {
           {t.build.body}
         </p>
 
+        {/* ⚠ THE PRICE, SAID PLAINLY. It was one cell of a four-column spec
+            strip — the single strongest argument this project has, formatted as
+            a footnote. Everything else on the page is an invitation to build
+            something; this is the sentence that says you can afford to. */}
+        <div className="mt-10 grid items-center gap-8 md:grid-cols-2">
+          <p className="text-pretty font-mono text-lg leading-relaxed">
+            {t.build.priceLead}{' '}
+            <span className="text-3xl font-bold text-primary md:text-4xl">
+              {t.build.priceValue}
+            </span>{' '}
+            {t.build.priceTail}{' '}
+            <a
+              href={BOARD}
+              target="_blank"
+              rel="noreferrer"
+              className="whitespace-nowrap text-primary underline underline-offset-4 hover:opacity-80"
+            >
+              {t.build.boardBuy}
+            </a>
+          </p>
+
+          {/* ⚠ This photo was already in the repo and displayed NOWHERE — a
+              real picture of the thing running, while the page had no image of
+              it at all. next/image so it is actually optimised rather than
+              shipping 588 KB of PNG to a phone. */}
+          <Image
+            src="/device.png"
+            alt="The board running Pense Bem: PENSE BEM on a blue screen, OK PARA COMECAR"
+            width={1020}
+            height={600}
+            className="rounded-lg border border-border"
+            sizes="(max-width: 768px) 100vw, 50vw"
+          />
+        </div>
+
         <ol className="mt-12 grid gap-6 sm:grid-cols-3">
           {t.build.steps.map((s, i) => (
             <li
@@ -125,6 +171,31 @@ export default function BuildYours() {
             </li>
           ))}
         </ol>
+
+        {/* Three short clips of it actually working. Linked out rather than
+            embedded — see VIDEOS above. */}
+        <div className="mt-16 border-t border-border pt-10">
+          <p className="font-mono text-xs tracking-[0.3em] text-primary">
+            {t.build.videosKicker}
+          </p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+            {t.build.videos.map(([title, note], i) => (
+              <li key={title}>
+                <a
+                  href={VIDEOS[i]}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block h-full rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50"
+                >
+                  <span className="font-mono text-sm font-bold text-primary">▶ {title}</span>
+                  <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">
+                    {note}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         {/* ⚠ ABOVE the ask, not after it. The evidence should motivate the
             request, not trail it as a footnote. */}
