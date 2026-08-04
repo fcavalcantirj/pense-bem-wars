@@ -1,0 +1,41 @@
+[Unit]
+Description=Pense Bem Wars — board counter (one route, /hello)
+Documentation=https://github.com/fcavalcantirj/pense-bem-esp32
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hello
+Group=hello
+WorkingDirectory=/opt/pense-bem-wars
+ExecStart=/opt/pense-bem-wars/hello
+Environment=HELLO_ADDR=127.0.0.1:8899
+Environment=HELLO_STORE=/opt/pense-bem-wars/boards.tsv
+Restart=always
+RestartSec=2
+
+# ⚠ Binds LOOPBACK only. nginx terminates TLS, rate-limits and caches; this
+# process must never be reachable from the internet directly. If it ever needs
+# to listen on 0.0.0.0, something has gone wrong with the design, not the unit.
+
+# Hardening. This is a public-facing box with no other purpose, and the service
+# needs almost nothing: one directory to write, one TCP socket to listen on.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+ReadWritePaths=/opt/pense-bem-wars
+MemoryMax=128M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

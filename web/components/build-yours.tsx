@@ -1,0 +1,140 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Cpu, Download, Gamepad2 } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
+
+const REPO = 'https://github.com/fcavalcantirj/pense-bem-esp32'
+const BOOKS = 'https://datassette.org/livros/pense-bem'
+const COFFEE = 'https://buymeacoffee.com/fcavalcantirj'
+const BOARD = 'https://www.aliexpress.com/w/wholesale-lilygo-t-display-esp32.html'
+const COUNT_API = 'https://api.pense-bem-wars.com/hello'
+
+const STEP_ICONS = [Cpu, Download, Gamepad2]
+const STEP_LINKS = [BOARD, REPO, BOOKS]
+
+/**
+ * The live board count.
+ *
+ * ⚠ Degrades to an em dash. Never an error, never a spinner that hangs. Any
+ * failure at all — offline, 404, CORS, timeout, malformed body — is the same
+ * outcome: we do not know, so we say so.
+ *
+ * ⚠ The wording is "boards that said hello", never "users". The number is
+ * spoofable with one curl and the endpoint stores no identity, so calling it a
+ * user count would be claiming something nobody measured.
+ */
+function BoardCount() {
+  const { t } = useLang()
+  const [count, setCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const kill = setTimeout(() => ctrl.abort(), 4000)
+
+    fetch(COUNT_API, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (typeof d?.boards === 'number') setCount(d.boards)
+      })
+      .catch(() => {
+        /* stays null — renders as — */
+      })
+      .finally(() => clearTimeout(kill))
+
+    return () => {
+      clearTimeout(kill)
+      ctrl.abort()
+    }
+  }, [])
+
+  return (
+    <p className="font-mono text-xs text-muted-foreground">
+      <span className="text-primary">{count === null ? '—' : count}</span>{' '}
+      {count === 1 ? t.build.boardsOne : t.build.boardsMany}
+    </p>
+  )
+}
+
+export default function BuildYours() {
+  const { t } = useLang()
+
+  return (
+    <section id="build" className="border-t border-border px-6 py-24 md:px-12">
+      <div className="mx-auto max-w-6xl">
+        <p className="font-mono text-xs tracking-[0.3em] text-primary">
+          {t.build.kicker}
+        </p>
+        <h2 className="mt-4 max-w-xl text-balance font-mono text-3xl font-bold tracking-tight md:text-5xl">
+          {t.build.title}
+        </h2>
+        <p className="mt-6 max-w-lg text-pretty leading-relaxed text-muted-foreground">
+          {t.build.body}
+        </p>
+
+        <ol className="mt-12 grid gap-6 sm:grid-cols-3">
+          {t.build.steps.map((s, i) => {
+            const Icon = STEP_ICONS[i]
+            return (
+              <li
+                key={s.title}
+                className="rounded-lg border border-border bg-card p-6 transition-colors hover:border-primary/50"
+              >
+                <div className="flex items-center justify-between">
+                  <Icon className="size-5 text-primary" aria-hidden="true" />
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                </div>
+                <h3 className="mt-5 font-mono text-base font-bold">{s.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {s.body}
+                </p>
+                <a
+                  href={STEP_LINKS[i]}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-block font-mono text-xs text-primary underline underline-offset-4 hover:opacity-80"
+                >
+                  {s.link} →
+                </a>
+              </li>
+            )
+          })}
+        </ol>
+
+        <div className="mt-12 flex flex-col gap-6 border-t border-border pt-10 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-mono text-sm">
+              {t.build.nextLine}{' '}
+              <a
+                href={REPO}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline underline-offset-4 hover:opacity-80"
+              >
+                {t.build.nextLink}
+              </a>{' '}
+              {t.build.nextTail}
+            </p>
+            <p className="mt-2 font-mono text-xs text-muted-foreground">
+              {t.build.nextSub}
+            </p>
+          </div>
+
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <a
+              href={COFFEE}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-md border border-border bg-secondary/60 px-5 py-3 font-mono text-sm text-secondary-foreground transition-colors hover:bg-secondary"
+            >
+              {t.build.coffee}
+            </a>
+            <BoardCount />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

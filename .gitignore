@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.vercel/
+out/
+dist/
+*.log
+
+# the counter's data file — real board UUIDs, never in git
+server/boards.tsv
+server/hello
+server/server
+server/fit
