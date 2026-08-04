@@ -47,13 +47,43 @@ Returns the count. Public, cacheable, no credentials.
 **Response 200** `application/json`
 
 ```json
-{"boards": 1, "signed": 1}
+{"boards": 17, "signed": 1,
+ "builds": {"release": 12, "source": 4, "modified": 1, "unrecognised": 0}}
 ```
 
 | Field | Meaning |
 |---|---|
 | `boards` | Distinct UUIDs ever accepted. **"boards that said hello", never "users".** Spoofable by anyone. |
-| `signed` | Of those, how many arrived with a valid signature at least once. **Not forgeable without the key.** |
+| `signed` | Of those, how many arrived with a valid signature at least once. Not forgeable without the key — and ⚠ **the key is NOT published**, so this counts only boards flashed by the project author. A stranger's self-built board reports unsigned and **is still counted** in `boards`. |
+| `builds` | How the counted boards were built, from the `v` stamp they reported. |
+
+### The `builds` breakdown
+
+The stamp comes from `build.sh`, which runs
+`git describe --always --dirty --tags` and falls back to `nogit`. The server
+classifies; **clients never do** — which shape counts as a release is domain
+logic, and a copy of that rule in a frontend would drift the first time the tag
+scheme changes.
+
+| bucket | stamp shape | meaning |
+|---|---|---|
+| `release` | `v1.0.0` | flashed a tagged release, unmodified |
+| `source` | `v1.0.0-3-gabc123`, a bare commit sha, or `nogit` | built from source legitimately. ⚠ `nogit` belongs here: it is what a **tarball build** produces, and those are honest builds |
+| `modified` | anything ending `-dirty` | built with local edits |
+| `unrecognised` | anything else | not a shape this project emits |
+
+⚠ **`unrecognised` does NOT mean forged, and must never be labelled so.** The
+endpoint accepts any `[A-Za-z0-9._-]{1,64}`, and a future build system could
+legitimately produce something new. It is a hint, not a verdict.
+
+⚠ **The buckets always sum to `boards`.** Test-pinned. A classifier with a hole
+would silently drop boards from the breakdown and publish numbers that do not add
+up.
+
+⚠ **This is statistical evidence about a population, never proof about a row.**
+The stamp is a string the client chooses — anyone can send `v1.0.0`. What it
+gives is shape: a flood shows up as one stamp repeated, or a spike in
+`unrecognised`. It never rejects a request and it never authenticates one.
 
 `Cache-Control: public, max-age=30`. nginx caches it for 30 s, so upstream load
 is bounded regardless of traffic.

@@ -121,6 +121,12 @@ export const STRINGS = {
       coffee: '☕ buy me a coffee — never required, nothing is owed',
       boardsOne: 'board has said hello',
       boardsMany: 'boards have said hello',
+      // ⚠ "built their own" is a COMPLIMENT here, not a caveat. The README asks
+      // people to build from source; that is the normal path, not a lesser one.
+      // Never "verified", never "unofficial", never anything implying the rest
+      // are fake — the stamp cannot support that claim.
+      buildsSplit: (official: number, community: number) =>
+        `${official} on a release · ${community} built their own`,
     },
     footer: {
       left: 'PENSE BEM 2.0 — AN UNOFFICIAL LOVE LETTER TO A CLASSIC',
@@ -220,6 +226,8 @@ export const STRINGS = {
       coffee: '☕ me paga um café — nunca obrigatório, você não deve nada',
       boardsOne: 'placa disse olá',
       boardsMany: 'placas disseram olá',
+      buildsSplit: (official: number, community: number) =>
+        `${official} em release · ${community} compilaram a sua`,
     },
     footer: {
       left: 'PENSE BEM 2.0 — UMA CARTA DE AMOR NÃO OFICIAL A UM CLÁSSICO',

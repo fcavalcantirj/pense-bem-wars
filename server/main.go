@@ -25,9 +25,17 @@
 // "boards that said hello", never "users".
 //
 // `signed` is the number beside it that a drive-by cannot move: it counts the
-// boards that proved knowledge of a key. See sign.go for why that is a cost
-// increase and NOT a lock — the key ships in public firmware, so anyone willing
-// to read the repo has it. Two numbers, both published, neither oversold.
+// boards that proved knowledge of a key. See sign.go for what that does and does
+// not buy.
+//
+// ⚠ THE KEY IS NOT PUBLISHED, and the consequence is awkward enough to be worth
+// stating rather than glossing: a STRANGER'S SELF-BUILT BOARD REPORTS UNSIGNED,
+// exactly like a forged row does. So `signed` counts boards this project's
+// author flashed, and it cannot separate a real stranger from a forgery.
+//
+// The axis that CAN say something about strangers is the build stamp — see
+// builds.go. `git describe` produced it on a real build; a forger had to decide
+// to type something. That is evidence about a population, never proof about a row.
 //
 // Storage is an append-only text file: one accepted UUID per line, with the
 // build stamp it first reported and whether it has ever signed. Not a database
@@ -96,11 +104,15 @@ type store struct {
 	mu sync.Mutex
 	// seen maps a board to whether it has EVER arrived correctly signed.
 	seen map[string]bool
-	f    *os.File
+	// stamps maps a board to the build stamp on its LAST accepted row. It was
+	// always written to disk and never read back; builds.go turns it into the
+	// only signal this service has about how STRANGERS built their firmware.
+	stamps map[string]string
+	f      *os.File
 }
 
 func openStore(path string) (*store, error) {
-	s := &store{seen: make(map[string]bool)}
+	s := &store{seen: make(map[string]bool), stamps: make(map[string]string)}
 
 	// Load whatever is already on disk. A missing file is a first run, not an
 	// error; anything else is fatal, because starting with a silently empty set
@@ -125,6 +137,11 @@ func openStore(path string) (*store, error) {
 			// whose whole virtue is that it is append-only.
 			signed := len(fields) > 2 && fields[2] == "1"
 			s.seen[id] = s.seen[id] || signed
+			// Last line wins for the stamp too, so a board that later reports a
+			// newer build is counted under the newer one.
+			if len(fields) > 1 {
+				s.stamps[id] = fields[1]
+			}
 		}
 		cerr := sc.Err()
 		existing.Close()
@@ -174,6 +191,7 @@ func (s *store) add(id, version string, signed bool) (bool, error) {
 	// brand-new board or an unsigned one being upgraded. A defensive OR that
 	// can never fire reads like a safety net and is one more thing to believe.
 	s.seen[id] = signed
+	s.stamps[id] = version
 	return !known, nil
 }
 
@@ -221,9 +239,13 @@ func handler(s *store, v *verifier) http.HandlerFunc {
 		case http.MethodGet:
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "public, max-age=30")
-			json.NewEncoder(w).Encode(map[string]int{
-				"boards": s.count(),
-				"signed": s.signedCount(),
+			official, community := s.officialAndCommunity()
+			json.NewEncoder(w).Encode(map[string]any{
+				"boards":    s.count(),
+				"signed":    s.signedCount(),
+				"builds":    s.builds(),
+				"official":  official,
+				"community": community,
 			})
 
 		case http.MethodPost:

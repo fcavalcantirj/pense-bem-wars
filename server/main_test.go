@@ -77,11 +77,17 @@ func getCounts(t *testing.T, h http.HandlerFunc) map[string]int {
 	if w.Code != 200 {
 		t.Fatalf("GET /hello = %d, want 200", w.Code)
 	}
-	var got map[string]int
+	// ⚠ Decoded field by field, not into map[string]int: the response also
+	// carries the nested `builds` object, and a blanket int decode would fail on
+	// it — which is a test breaking on a shape change, not on a defect.
+	var got struct {
+		Boards int `json:"boards"`
+		Signed int `json:"signed"`
+	}
 	if err := json.NewDecoder(w.Body).Decode(&got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	return got
+	return map[string]int{"boards": got.Boards, "signed": got.Signed}
 }
 
 // ⚠ THIS TEST EXISTS BECAUSE TestCountsDistinctBoards CANNOT SEE THE DEDUP
@@ -664,4 +670,21 @@ func TestAFailedWriteIsA500AndDoesNotCount(t *testing.T) {
 	if n := getCount(t, h); n != 0 {
 		t.Errorf("boards = %d after a failed write, want 0", n)
 	}
+}
+
+func getBuilds(t *testing.T, h http.HandlerFunc) map[string]int {
+	t.Helper()
+	r := httptest.NewRequest(http.MethodGet, "/hello", nil)
+	w := httptest.NewRecorder()
+	h(w, r)
+	if w.Code != 200 {
+		t.Fatalf("GET /hello = %d, want 200", w.Code)
+	}
+	var got struct {
+		Builds map[string]int `json:"builds"`
+	}
+	if err := json.NewDecoder(w.Body).Decode(&got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	return got.Builds
 }

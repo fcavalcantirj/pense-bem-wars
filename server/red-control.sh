@@ -28,7 +28,7 @@ cd "$(dirname "$0")"
 # ever mutated main.go would report a clean sweep while every guard in the other
 # file was untested — the exact "green because it looked nowhere" shape this
 # script exists to catch.
-SRCS=(main.go sign.go)
+SRCS=(main.go sign.go builds.go)
 # ⚠ THE BACKUP IS KEPT INSIDE THE REPO, NOT IN $TMPDIR, AND THAT IS A SCAR.
 #   With mktemp -d, a run that was killed mid-mutation left the tree MUTATED and
 #   the next run's restore silently failed with "No such file or directory" —
@@ -87,6 +87,12 @@ TESTS=(
   TestASignatureCannotBeMovedToAnotherBody
   TestPreflightAdvertisesTheSignatureHeader
   TestAFailedWriteIsA500AndDoesNotCount
+  TestClassifyStamps
+  TestEveryStampGetsExactlyOneBucket
+  TestBucketsAlwaysSumToBoards
+  TestABoardCountsOnceUnderItsLatestStamp
+  TestBuildsSurvivesRestart
+  TestGetPublishesTheBreakdown
 )
 
 fail=0
@@ -286,6 +292,48 @@ mutate main.go "CORS echoes any origin instead of the allowlist" \
   's|allowedOrigins\[origin\] {|origin != "" {|' \
   TestCorsAndMethods
 
+
+# ── the build-stamp breakdown ────────────────────────────────────────────────
+
+# 15. `nogit` filed as unrecognised. ⚠ THE REGRESSION THAT WOULD ACCUSE HONEST
+#     USERS: build.sh emits `nogit` when git is absent, which is exactly what a
+#     tarball build produces. Putting those in the suspicious bucket is a
+#     published number calling ordinary builders forgers.
+mutate builds.go "nogit filed as unrecognised (tarball builders accused)" \
+  's|case stamp == "nogit":|case false \&\& stamp == "nogit":|' \
+  TestClassifyStamps TestGetPublishesTheBreakdown
+
+# 16. The -dirty check moved AFTER the release check, so `v1.0.0-dirty` counts as
+#     a clean release. Order is the whole correctness of this function.
+mutate builds.go "a dirty build counted as a clean release" \
+  's|if n := len(stamp); n > 6 \&\& stamp\[n-6:\] == "-dirty" {|if n := len(stamp); false \&\& n > 6 \&\& stamp[n-6:] == "-dirty" {|' \
+  TestClassifyStamps
+
+# 17. Anchors dropped from the release pattern, so "not-v1.0.0-really" is a
+#     release. An unanchored regex is the classic way this kind of check leaks.
+mutate builds.go "release pattern loses its anchors" \
+  's|`\^v\[0-9\]+(\\.\[0-9\]+)\*\$`|`v[0-9]+`|' \
+  TestClassifyStamps
+
+# 18. ⚠ THE SUM INVARIANT. Dropping a bucket from the initialiser makes the
+#     breakdown omit a key AND stop adding up to `boards`, so the site would
+#     render "undefined" and publish figures that do not reconcile.
+mutate builds.go "a bucket vanishes from the breakdown" \
+  's|buildUnrecognised: 0,||' \
+  TestGetPublishesTheBreakdown
+
+# 19. The stamp is never recorded on write, so every board reads as unrecognised
+#     however it was really built.
+mutate main.go "the build stamp is not recorded" \
+  's|s.stamps\[id\] = version|_ = version|' \
+  TestBucketsAlwaysSumToBoards TestABoardCountsOnceUnderItsLatestStamp
+
+# 20. The stamp is not reloaded from disk, so the breakdown empties on restart
+#     while the headline count stays right — correct until the process bounces.
+mutate main.go "stamps are not reloaded at startup" \
+  's|s.stamps\[id\] = fields\[1\]||' \
+  TestBuildsSurvivesRestart
+
 # ---- stage final: green control again --------------------------------------
 restore
 echo
@@ -319,11 +367,12 @@ cat <<'BLIND'
      deliberately NOT a mutation above. A mutation no test catches would be
      reported as a hole; this one is a known limit, and the difference between
      those two matters.
-   · The SECRECY of the key. Nothing here can check that the key is absent from
-     the public firmware repo — and the key is in that repo's gitignored
-     secrets.h precisely so a stranger's build works. `signed` raises the cost
-     of forgery from one curl to reading the source. It does not remove it, and
-     no test can make it do so.
+   · The SECRECY of the key. Nothing here can check where the key lives. It is
+     NOT published: it sits in the firmware repo's gitignored secrets.h, so a
+     stranger's self-built board reports UNSIGNED — indistinguishable from a
+     forged row on that axis alone. `signed` therefore counts only boards the
+     author flashed. The build-stamp breakdown in builds.go is the part that
+     says anything about strangers, and it is statistical, not proof.
 BLIND
 
 echo

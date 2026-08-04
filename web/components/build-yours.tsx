@@ -38,6 +38,7 @@ const STEP_LINKS = [BOARD, REPO, BOOKS]
 function BoardCount() {
   const { t } = useLang()
   const [count, setCount] = useState<number | null>(null)
+  const [split, setSplit] = useState<{ official: number; community: number } | null>(null)
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -46,6 +47,14 @@ function BoardCount() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (typeof d?.boards === 'number') setCount(d.boards)
+        // ⚠ RENDER ONLY. The server decides which build stamp counts as a
+        // release and does the addition; this reads two numbers it was handed.
+        // A regex or a sum here would be a second copy of a rule that lives in
+        // Go, and it would drift the first time the tag scheme changes — with
+        // both ends still showing plausible figures and nothing to notice.
+        if (typeof d?.official === 'number' && typeof d?.community === 'number') {
+          setSplit({ official: d.official, community: d.community })
+        }
       })
       .catch(() => {})
       .finally(() => clearTimeout(kill))
@@ -56,10 +65,18 @@ function BoardCount() {
   }, [])
 
   return (
-    <p className="font-mono text-xs text-muted-foreground">
-      <span className="text-primary">{count === null ? '—' : count}</span>{' '}
-      {count === 1 ? t.build.boardsOne : t.build.boardsMany}
-    </p>
+    <div className="text-right">
+      <p className="font-mono text-xs text-muted-foreground">
+        <span className="text-primary">{count === null ? '—' : count}</span>{' '}
+        {count === 1 ? t.build.boardsOne : t.build.boardsMany}
+      </p>
+      {/* Absent until the split arrives — never a zero standing in for unknown. */}
+      {split && (
+        <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground/70">
+          {t.build.buildsSplit(split.official, split.community)}
+        </p>
+      )}
+    </div>
   )
 }
 
