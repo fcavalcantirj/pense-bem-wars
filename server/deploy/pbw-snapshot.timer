@@ -1,0 +1,15 @@
+[Unit]
+Description=Snapshot the board store daily and at boot
+
+[Timer]
+# ⚠ AND AT BOOT, not only daily. A box that reboots mid-day would otherwise
+# skip its snapshot entirely, and a reboot is exactly when you most want the
+# copy that predates it.
+OnBootSec=3min
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+Unit=pbw-snapshot.service
+
+[Install]
+WantedBy=timers.target

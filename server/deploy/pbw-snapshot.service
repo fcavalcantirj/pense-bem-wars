@@ -1,0 +1,22 @@
+[Unit]
+Description=Pense Bem Wars — dated snapshot of the board store
+Documentation=https://github.com/fcavalcantirj/pense-bem-wars
+
+[Service]
+Type=oneshot
+User=hello
+Group=hello
+ExecStart=/opt/pense-bem-wars/pbw-snapshot.sh
+
+# Reads the store, writes only into the snapshots directory. It never touches
+# the live file and never talks to the running service.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+RestrictNamespaces=true
+LockPersonality=true
+ReadWritePaths=/opt/pense-bem-wars/snapshots
