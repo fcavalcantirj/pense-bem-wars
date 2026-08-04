@@ -303,7 +303,7 @@ func TestCorsAndMethods(t *testing.T) {
 
 	for _, origin := range []string{
 		"https://evil.example",
-		"http://pense-bem-wars.com",         // scheme matters
+		"http://pense-bem-wars.com",          // scheme matters
 		"https://pense-bem-wars.com.evil.io", // suffix attack
 		"null",
 	} {
@@ -494,9 +494,20 @@ func TestSignedFlagSurvivesRestart(t *testing.T) {
 	}
 }
 
-// ⚠ THE ROW ALREADY ON THE LIVE BOX HAS TWO COLUMNS, written before signing
-// existed. It must load, count, and read unsigned — not vanish, and not be
-// mistaken for signed.
+// ⚠⚠ THIS IS LOAD-BEARING ON REAL DATA RIGHT NOW, NOT A HYPOTHETICAL.
+//
+// The single row in the live store is still two-column — `uuid<TAB>version`,
+// written before signing existed — because dedup means a known board never
+// rewrites its row, and Felipe's board has not yet booted the signed firmware.
+// So the one row the entire gate rests on is exactly the row this test covers.
+//
+// If this ever gets "simplified away" as a legacy case, the failure is not a
+// missing feature: the live board stops loading, `boards` reads 0, and the
+// number looks like a fresh install rather than a bug. Delete it only after
+// checking that no two-column row remains on the box.
+//
+// It must load, count, and read unsigned — not vanish, and not be mistaken for
+// signed.
 func TestLegacyTwoColumnRowLoadsAsUnsigned(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "boards.tsv")
 	if err := os.WriteFile(path, []byte(uuidA+"\tab12cd3\n"), 0o600); err != nil {
