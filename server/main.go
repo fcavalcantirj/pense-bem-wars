@@ -170,12 +170,38 @@ func (s *store) add(id, version string, signed bool) (bool, error) {
 	defer s.mu.Unlock()
 
 	prevSigned, known := s.seen[id]
-	if known && (prevSigned || !signed) {
+	prevStamp := s.stamps[id]
+
+	// ⚠ THE BUILD STAMP MUST BE ABLE TO CHANGE. The earlier version of this
+	// guard stopped at `known && (prevSigned || !signed)`, so a board that had
+	// already signed was frozen at whatever build it happened to be running:
+	// reflashing it to a tagged release changed the device and could never
+	// change the number. `official` was unreachable by construction, and from
+	// outside that reads as "nobody uses the release" rather than "the server
+	// refuses to notice". A firmware update is the most ordinary event this
+	// counter will ever see and it was the one case it could not record.
+	//
+	// So there are three things worth writing: a new board, a board proving a
+	// signature for the first time, and a board reporting a build it has not
+	// reported before. Everything else — a plain reboot on the same firmware —
+	// still writes nothing, or the append-only file would grow on every power
+	// cycle.
+	if known && (prevSigned || !signed) && prevStamp == version {
 		return false, nil
 	}
 
+	// ⚠ THE LATCH IS ONE-WAY, and this line is load-bearing again. It was
+	// removed once as provably unreachable — true at the time, because the only
+	// rows that got here were new boards and unsigned-to-signed upgrades, both
+	// with prevSigned false. Allowing a stamp change reopens the path: a board
+	// that signed yesterday and reports a new build unsigned today now reaches
+	// here with prevSigned true, and a plain assignment would silently un-sign
+	// it. Widening a guard can make dead code live; the deletion was correct
+	// then and would be a bug now.
+	latched := signed || prevSigned
+
 	flag := "0"
-	if signed {
+	if latched {
 		flag = "1"
 	}
 	if _, err := s.f.WriteString(id + "\t" + version + "\t" + flag + "\n"); err != nil {
@@ -186,11 +212,7 @@ func (s *store) add(id, version string, signed bool) (bool, error) {
 	if err := s.f.Sync(); err != nil {
 		return false, err
 	}
-	// Plain assignment, not `signed || prevSigned`: the guard above returns
-	// early whenever prevSigned is true, so the only rows reaching here are a
-	// brand-new board or an unsigned one being upgraded. A defensive OR that
-	// can never fire reads like a safety net and is one more thing to believe.
-	s.seen[id] = signed
+	s.seen[id] = latched
 	s.stamps[id] = version
 	return !known, nil
 }

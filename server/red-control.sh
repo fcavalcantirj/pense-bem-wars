@@ -93,6 +93,9 @@ TESTS=(
   TestABoardCountsOnceUnderItsLatestStamp
   TestBuildsSurvivesRestart
   TestGetPublishesTheBreakdown
+  TestAKnownBoardCanReportANewBuild
+  TestARebootOnTheSameBuildWritesNothing
+  TestANewBuildDoesNotUnsignABoard
 )
 
 fail=0
@@ -190,7 +193,7 @@ echo
 #    quietly dropped, because "this test used to catch this" is precisely the
 #    kind of fact that rots into a false sense of coverage.
 mutate main.go "dedup removed — a reboot rewrites its row" \
-  's|if known \&\& (prevSigned \|\| !signed) {|if known \&\& (prevSigned \|\| !signed) \&\& false {|' \
+  's|if known \&\& (prevSigned \|\| !signed) \&\& prevStamp == version {|if false \&\& known \&\& (prevSigned \|\| !signed) \&\& prevStamp == version {|' \
   TestStoresTheIdentityNotJustTheCount TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 2. Loosen the UUID validator to accept anything — including a MAC address.
@@ -258,7 +261,7 @@ mutate sign.go "empty key no longer refuses to start" \
 #     that board stays unsigned forever with a working key, and `signed` reads 0
 #     while everything appears to function.
 mutate main.go "upgrade latch only — dedup intact, but signed can never be reached" \
-  's|if known \&\& (prevSigned \|\| !signed) {|if known \&\& (prevSigned \|\| true) {|' \
+  's|(prevSigned \|\| !signed)|(prevSigned \|\| true)|' \
   TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 11. The signed column is never written as 1, so the flag dies at restart.
@@ -271,7 +274,7 @@ mutate main.go "upgrade latch only — dedup intact, but signed can never be rea
 #     ⚠ Scoped with a line range: `if signed {` also appears in signedCount(),
 #     and a sed that hit both would break two things and prove neither.
 mutate main.go "signed flag never persisted" \
-  '/^func (s \*store) add/,/^}/s|if signed {|if false \&\& signed {|' \
+  '/^func (s \*store) add/,/^}/s|if latched {|if false \&\& latched {|' \
   TestSignedFlagSurvivesRestart TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 12. The loader ignores the signed column: every restart silently un-signs the
@@ -333,6 +336,22 @@ mutate main.go "the build stamp is not recorded" \
 mutate main.go "stamps are not reloaded at startup" \
   's|s.stamps\[id\] = fields\[1\]||' \
   TestBuildsSurvivesRestart
+
+
+# 21. ⚠ THE FROZEN BUILD STAMP — the defect this control exists to prevent
+#     coming back. Drop the `prevStamp == version` term and a board that has
+#     already signed can never report a new build again: reflashing it to a
+#     tagged release changes the device and can never change the number, so
+#     `official` sits at 0 forever and reads as "nobody uses the release".
+mutate main.go "a signed board can never report a new build" \
+  's|prevStamp == version|prevStamp == prevStamp|' \
+  TestAKnownBoardCanReportANewBuild
+
+# 22. The one-way latch, which became reachable again when stamp changes were
+#     allowed. Break it and a firmware update silently un-signs a board.
+mutate main.go "a new build un-signs the board" \
+  's|latched := signed \|\| prevSigned|latched := signed|' \
+  TestANewBuildDoesNotUnsignABoard
 
 # ---- stage final: green control again --------------------------------------
 restore

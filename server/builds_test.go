@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -206,5 +207,81 @@ func TestOfficialPlusCommunityAlwaysEqualsBoards(t *testing.T) {
 	}
 	if community != len(stampCases)-2 {
 		t.Errorf("community = %d, want %d", community, len(stampCases)-2)
+	}
+}
+
+// ⚠⚠ THE BUILD STAMP MUST BE ABLE TO CHANGE, AND IT COULD NOT.
+//
+// add() returned early whenever a board was already known AND already signed:
+//
+//	if known && (prevSigned || !signed) { return false, nil }
+//
+// Felipe's board is exactly that. So once it had signed, its stamp was frozen at
+// the commit it happened to be running, and NOTHING could move it — flashing a
+// tagged release changed the board and could never change the number. `official`
+// was unreachable by construction, which reads from outside as "nobody uses the
+// release" when the truth is "the server refuses to notice".
+//
+// A board that updates its firmware is the single most ordinary event this
+// counter will ever see, and it was the one case it could not record.
+func TestAKnownBoardCanReportANewBuild(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "boards.tsv")
+	h, s := newServerMode(t, path, modeMark)
+
+	// Arrive signed, on an untagged commit — the live board's exact state.
+	postSigned(t, h, `{"id":"`+uuidA+`","v":"891fd5d"}`)
+	if b := s.builds(); b[buildSource] != 1 || b[buildRelease] != 0 {
+		t.Fatalf("setup: source=%d release=%d, want 1 and 0", b[buildSource], b[buildRelease])
+	}
+
+	// Same board, reflashed from a tag, still signed.
+	postSigned(t, h, `{"id":"`+uuidA+`","v":"v1.0.1"}`)
+
+	if s.count() != 1 {
+		t.Fatalf("boards = %d, want 1 — a firmware update is not a new board", s.count())
+	}
+	b := s.builds()
+	if b[buildRelease] != 1 || b[buildSource] != 0 {
+		t.Fatalf("release=%d source=%d, want 1 and 0 — the stamp did not follow the update",
+			b[buildRelease], b[buildSource])
+	}
+	if official, _ := s.officialAndCommunity(); official != 1 {
+		t.Errorf("official = %d, want 1", official)
+	}
+}
+
+// ...but a board rebooting on the SAME build must still write nothing, or every
+// power cycle appends a line and the append-only file grows without bound.
+func TestARebootOnTheSameBuildWritesNothing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "boards.tsv")
+	h, _ := newServerMode(t, path, modeMark)
+
+	postSigned(t, h, `{"id":"`+uuidA+`","v":"v1.0.1"}`)
+	before, _ := os.ReadFile(path)
+	for i := 0; i < 5; i++ {
+		postSigned(t, h, `{"id":"`+uuidA+`","v":"v1.0.1"}`)
+	}
+	after, _ := os.ReadFile(path)
+	if string(before) != string(after) {
+		t.Fatalf("five identical reboots grew the store:\n before %q\n after  %q", before, after)
+	}
+}
+
+// ⚠ The latch must survive a stamp change. A board that signed yesterday and
+// reports a new build unsigned today must stay signed — otherwise a firmware
+// update silently un-signs it, and `signed` drops for a reason nobody could
+// trace back to a reflash.
+func TestANewBuildDoesNotUnsignABoard(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "boards.tsv")
+	h, s := newServerMode(t, path, modeMark)
+
+	postSigned(t, h, `{"id":"`+uuidA+`","v":"891fd5d"}`)
+	post(t, h, `{"id":"`+uuidA+`","v":"v1.0.1"}`) // new build, unsigned this time
+
+	if s.signedCount() != 1 {
+		t.Fatalf("signed = %d after an unsigned reflash, want 1 — the latch broke", s.signedCount())
+	}
+	if b := s.builds(); b[buildRelease] != 1 {
+		t.Errorf("release = %d, want 1 — the stamp should still have followed", b[buildRelease])
 	}
 }
