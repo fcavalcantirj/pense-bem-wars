@@ -84,6 +84,8 @@ export const STRINGS = {
         'Board to board over ESP-NOW — the same radio already in the firmware. No server, no accounts, no pairing: two boards in the same room talk to each other directly.',
       nextHowCaveat:
         'The catch, up front: ESP-NOW shares the Wi-Fi channel, so two boards both joined to Wi-Fi have to be on the same network — or the duel drops Wi-Fi for the round. Same room is exactly the case that works.',
+      duelNoServer: 'no server · no accounts · no pairing',
+      duelNotBuilt: 'not built — this is the design, not a feature',
       notBuilt: 'not built',
       next: [
         {
@@ -206,6 +208,8 @@ export const STRINGS = {
         'De placa para placa via ESP-NOW — o mesmo rádio que já está no firmware. Sem servidor, sem conta, sem pareamento: duas placas na mesma sala conversam direto.',
       nextHowCaveat:
         'O porém, dito logo: o ESP-NOW divide o canal do Wi-Fi, então duas placas conectadas ao Wi-Fi precisam estar na mesma rede — ou o duelo desliga o Wi-Fi durante a partida. Mesma sala é justamente o caso que funciona.',
+      duelNoServer: 'sem servidor · sem conta · sem pareamento',
+      duelNotBuilt: 'não construído — isto é o desenho, não um recurso',
       notBuilt: 'não existe',
       next: [
         {

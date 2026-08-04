@@ -14,6 +14,7 @@
  * a race, the canvas is gone. Everything else in this file is byte-for-byte the
  * original: same classes, same spacing, same structure.
  */
+import Image from 'next/image'
 import { useLang } from '@/lib/i18n'
 
 export default function Hero() {
@@ -43,7 +44,18 @@ export default function Hero() {
           </p>
         </div>
 
-        <div className="mx-auto w-full max-w-6xl">
+        {/* ⚠ TWO COLUMNS FROM `md` UP, ONE BELOW IT — and the breakpoint is the
+            whole point. Felipe approved the mobile layout as it stands ("mobile
+            is nice"); the dead space is a DESKTOP problem, so nothing here may
+            change what a phone renders.
+
+            ⚠ AND THIS IS A PHOTOGRAPH, NOT A RENDER. The thing that used to
+            occupy this space was a 3D canvas of an INVENTED handheld — a 4x3
+            keypad and a D-pad on a board that has two buttons — and images here
+            were rejected three times before the page settled on clean type. What
+            was rejected was a fabricated device. This is the real one, running. */}
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 md:grid-cols-[1fr_auto]">
+          <div>
           <h1 className="max-w-2xl text-balance font-mono text-4xl font-bold leading-tight tracking-tight md:text-6xl">
             {t.hero.title1}
             <br />
@@ -72,6 +84,21 @@ export default function Hero() {
           <p className="mt-6 font-mono text-xs text-muted-foreground">
             {t.hero.scroll}
           </p>
+          </div>
+
+          {/* Hidden below md: the phone layout is already full, and a photo
+              there would push the CTAs under the fold. */}
+          <div className="hidden md:block">
+            <Image
+              src="/device.png"
+              alt="The board running Pense Bem: PENSE BEM on a blue screen, OK PARA COMECAR"
+              width={1020}
+              height={600}
+              priority
+              sizes="(max-width: 768px) 0px, 460px"
+              className="w-[380px] rounded-lg border border-border lg:w-[460px]"
+            />
+          </div>
         </div>
       </div>
     </section>
