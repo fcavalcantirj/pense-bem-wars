@@ -13,76 +13,6 @@ const TODAY_ICONS = [WifiOff, Binary, CircleDot, BookOpen]
 const NEXT_ICONS = [Swords, Sprout, Trophy]
 
 
-/**
- * The duel, drawn.
- *
- * ⚠ THIS IS THE BOARD THAT EXISTS. Two buttons on the right edge, a wide screen,
- * nothing else. The last device drawing on this site was a 3D render of an
- * INVENTED handheld — a 4x3 keypad and a D-pad — and it was rejected three times
- * before the page settled on clean type. A diagram is more persuasive than prose,
- * so an inaccurate one does more damage than no diagram at all.
- *
- * ⚠ INLINE SVG, NOT AN IMAGE FILE: a few hundred bytes, no new dependency, sharp
- * at any width, and it inherits the palette via currentColor so it cannot drift
- * from the tokens the rest of the page uses.
- *
- * ⚠ It carries its own "not built" label. The section heading already says so,
- * but a picture reads as a product shot unless the caption argues otherwise.
- */
-function DuelDiagram({ noServer, notBuilt }: { noServer: string; notBuilt: string }) {
-  const board = (x: number) => (
-    <g transform={`translate(${x} 30)`}>
-      {/* body */}
-      <rect width="120" height="76" rx="8" className="fill-none stroke-border" strokeWidth="2" />
-      {/* screen */}
-      <rect x="10" y="12" width="82" height="52" rx="3" className="fill-none stroke-primary" strokeWidth="2" />
-      {/* the two buttons — the real board has exactly these */}
-      <circle cx="106" cy="26" r="5" className="fill-none stroke-border" strokeWidth="2" />
-      <circle cx="106" cy="50" r="5" className="fill-none stroke-border" strokeWidth="2" />
-    </g>
-  )
-
-  return (
-    <figure className="mt-8">
-      <svg
-        viewBox="0 0 420 150"
-        role="img"
-        aria-label="Two boards talking directly to each other over ESP-NOW, with no server in between"
-        className="w-full max-w-xl"
-      >
-        {board(0)}
-        {board(300)}
-        {/* the link: three arcs each way, meeting in the middle */}
-        <g className="stroke-primary" fill="none" strokeWidth="2" strokeLinecap="round">
-          {/* ⚠ GEOMETRY VERIFIED BY RENDERING IT, not by reading it. The first
-              two attempts were wrong in ways only a picture shows: the arcs
-              overlapped the board bodies, and they bulged INWARD so the waves
-              read as converging on the label instead of radiating from each
-              board. Sweep flag 1 on the left and 0 on the right is what makes
-              each set emanate outward from its own device.
-              Boards occupy x 0..120 and 300..420; the label spans roughly
-              182..238; these arcs live in the clear space between. */}
-          {[0, 1, 2].map((i) => (
-            <path key={`l${i}`} d={`M ${130 + i * 10} 52 A 16 16 0 0 1 ${130 + i * 10} 84`} opacity={0.95 - i * 0.28} />
-          ))}
-          {[0, 1, 2].map((i) => (
-            <path key={`r${i}`} d={`M ${290 - i * 10} 52 A 16 16 0 0 0 ${290 - i * 10} 84`} opacity={0.95 - i * 0.28} />
-          ))}
-        </g>
-        <text x="210" y="73" textAnchor="middle" className="fill-primary font-mono" fontSize="13" fontWeight="bold">
-          ESP-NOW
-        </text>
-        <text x="210" y="132" textAnchor="middle" className="fill-muted-foreground font-mono" fontSize="11">
-          {noServer}
-        </text>
-      </svg>
-      <figcaption className="mt-3 font-mono text-xs text-muted-foreground/70">
-        ⚠ {notBuilt}
-      </figcaption>
-    </figure>
-  )
-}
-
 export default function Features() {
   const { t } = useLang()
 
@@ -170,10 +100,6 @@ export default function Features() {
               {t.features.nextHowCaveat}
             </p>
 
-            <DuelDiagram
-              noServer={t.features.duelNoServer}
-              notBuilt={t.features.duelNotBuilt}
-            />
           </div>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-3">

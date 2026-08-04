@@ -14,8 +14,62 @@
  * a race, the canvas is gone. Everything else in this file is byte-for-byte the
  * original: same classes, same spacing, same structure.
  */
-import Image from 'next/image'
 import { useLang } from '@/lib/i18n'
+
+
+/* The duel, in ASCII.
+ *
+ * ⚠ ASCII AND NOT AN SVG, because this page is monospace type on black — a
+ * drawn graphic is a foreign object here, and a terminal drawing is native.
+ *
+ * ⚠ TWO BUTTONS PER BOARD. The art on this site was rejected three times for
+ * inventing hardware — a 4x3 keypad and a D-pad on a board that has two buttons.
+ * Stylised is fine; wrong is not.
+ *
+ * ⚠ THE COLUMNS ARE LOAD-BEARING. Every line is exactly 47 characters: boards at
+ * 0..14 and 32..46, the radio gap at 15..31. The slices below depend on that, so
+ * editing a line without keeping its width repaints the wrong characters. The
+ * alignment was verified by counting, not by eye.
+ *
+ * ⚠ aria-hidden with a text alternative beside it: to a screen reader this is
+ * several hundred punctuation characters, which is noise, not a picture.
+ */
+const DUEL = [
+  '┌─────────────┐                 ┌─────────────┐',
+  '│┌───────────┐│                 │┌───────────┐│',
+  '││ PENSE BEM ││                 ││ PENSE BEM ││',
+  '││  ready.   ││  )))  VS  (((   ││  ready.   ││',
+  '│└───────────┘│                 │└───────────┘│',
+  '│           ○ │                 │ ○           │',
+  '│           ○ │                 │ ○           │',
+  '└─────────────┘                 └─────────────┘',
+]
+
+function DuelArt({ notBuilt }: { notBuilt: string }) {
+  return (
+    <div className="pointer-events-none select-none">
+      <pre
+        aria-hidden="true"
+        className="font-mono text-[0.62rem] leading-[1.15] text-muted-foreground/70 lg:text-[0.78rem]"
+      >
+        {DUEL.map((line, i) => (
+          <span key={i}>
+            {line.slice(0, 15)}
+            <span className="text-primary">{line.slice(15, 32)}</span>
+            {line.slice(32)}
+            {'\n'}
+          </span>
+        ))}
+      </pre>
+      <p className="mt-4 font-mono text-[0.7rem] tracking-[0.25em] text-primary">
+        ESP-NOW
+      </p>
+      <p className="mt-1 font-mono text-[0.7rem] text-muted-foreground/70">
+        ⚠ {notBuilt}
+      </p>
+    </div>
+  )
+}
 
 export default function Hero() {
   const { t } = useLang()
@@ -86,18 +140,10 @@ export default function Hero() {
           </p>
           </div>
 
-          {/* Hidden below md: the phone layout is already full, and a photo
-              there would push the CTAs under the fold. */}
+          {/* Hidden below md: the phone layout is already full, and this would
+              push the CTAs under the fold. */}
           <div className="hidden md:block">
-            <Image
-              src="/device.png"
-              alt="The board running Pense Bem: PENSE BEM on a blue screen, OK PARA COMECAR"
-              width={1020}
-              height={600}
-              priority
-              sizes="(max-width: 768px) 0px, 460px"
-              className="w-[380px] rounded-lg border border-border lg:w-[460px]"
-            />
+            <DuelArt notBuilt={t.features.duelNotBuilt} />
           </div>
         </div>
       </div>
