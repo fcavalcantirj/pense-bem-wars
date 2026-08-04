@@ -44,18 +44,24 @@ for f in "${SRCS[@]}"; do
   cp "$f" "$BAKDIR/$f" || { echo "❌ cannot back up $f"; exit 1; }
   [ -s "$BAKDIR/$f" ] || { echo "❌ backup of $f is empty"; exit 1; }
 done
+backup_lost=0
 restore() {
   local f
   for f in "${SRCS[@]}"; do
     if [ ! -s "$BAKDIR/$f" ]; then
-      echo "❌ BACKUP OF $f IS GONE — refusing to continue with a possibly mutated tree." >&2
-      echo "   Restore by hand from git before running this again." >&2
-      exit 1
+      # ⚠ NEVER exit FROM HERE. This function also runs from the EXIT trap, and
+      #   an exit inside a trap re-enters it — which is how an earlier version of
+      #   this script deleted its own backup and then "restored" from nothing,
+      #   leaving mutations on disk across runs. The harness became the class of
+      #   bug it exists to catch.
+      echo "❌ BACKUP OF $f IS GONE — the tree may still be mutated: git checkout $f" >&2
+      backup_lost=1
+      continue
     fi
     cp "$BAKDIR/$f" "$f"
   done
 }
-trap 'restore; rm -rf "$BAKDIR"' EXIT
+trap restore EXIT   # keep the backup; a killed run must stay recoverable
 
 TESTS=(
   TestAddReportsWhetherTheBoardWasNew
@@ -178,7 +184,7 @@ echo
 #    quietly dropped, because "this test used to catch this" is precisely the
 #    kind of fact that rots into a false sense of coverage.
 mutate main.go "dedup removed — a reboot rewrites its row" \
-  's|if known \&\& (prevSigned \|\| !signed) {|if false {|' \
+  's|if known \&\& (prevSigned \|\| !signed) {|if known \&\& (prevSigned \|\| !signed) \&\& false {|' \
   TestStoresTheIdentityNotJustTheCount TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 2. Loosen the UUID validator to accept anything — including a MAC address.
@@ -194,7 +200,7 @@ mutate main.go "one-route guard removed" \
 # 4. Never load the existing file at startup: the count silently resets to zero
 #    on every restart, and every known board re-counts.
 mutate main.go "startup no longer loads the store from disk" \
-  's|if uuidRe.MatchString(id) {|if false \&\& uuidRe.MatchString(id) {|' \
+  's|if !uuidRe.MatchString(id) {|if true \|\| !uuidRe.MatchString(id) {|' \
   TestCountSurvivesRestart
 
 # 5. Accept an over-long build stamp — unbounded data written to disk.
@@ -206,7 +212,7 @@ mutate main.go "version length cap removed" \
 #    ⚠ This is the one a count-only assertion would MISS — it is caught by the
 #    identity test, which reads the file, and that is why that test exists.
 mutate main.go "writes to disk removed (in-memory only)" \
-  's|if _, err := s.f.WriteString(id + "\\t" + version + "\\n"); err != nil {|if _, err := io.Discard.Write(nil); err != nil {|' \
+  's|s.f.WriteString(id + "\\t" + version + "\\t" + flag + "\\n")|io.Discard.Write([]byte(id + version + flag))|' \
   TestStoresTheIdentityNotJustTheCount TestCountSurvivesRestart
 
 
@@ -246,12 +252,20 @@ mutate sign.go "empty key no longer refuses to start" \
 #     that board stays unsigned forever with a working key, and `signed` reads 0
 #     while everything appears to function.
 mutate main.go "upgrade latch only — dedup intact, but signed can never be reached" \
-  's|if known \&\& (prevSigned \|\| !signed) {|if known {|' \
+  's|if known \&\& (prevSigned \|\| !signed) {|if known \&\& (prevSigned \|\| true) {|' \
   TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 11. The signed column is never written as 1, so the flag dies at restart.
+#     ⚠ THIS MUTATION WAS ITSELF BROKEN FIRST TIME ROUND. It appended a harmless
+#     `_ = signed` and left `if signed { flag = "1" }` standing, so nothing
+#     changed and the harness reported "NO TEST CAUGHT THIS" — accusing the test
+#     suite of a hole that was really a defect in the accusation. A mutation is
+#     only a proof if it alters BEHAVIOUR, which is a third rule alongside
+#     "must compile" and "must apply".
+#     ⚠ Scoped with a line range: `if signed {` also appears in signedCount(),
+#     and a sed that hit both would break two things and prove neither.
 mutate main.go "signed flag never persisted" \
-  's|^\tflag := "0"$|\tflag := "0"; _ = signed|' \
+  '/^func (s \*store) add/,/^}/s|if signed {|if false \&\& signed {|' \
   TestSignedFlagSurvivesRestart TestAKnownBoardUpgradesFromUnsignedToSigned
 
 # 12. The loader ignores the signed column: every restart silently un-signs the
