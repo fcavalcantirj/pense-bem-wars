@@ -12,6 +12,22 @@ WorkingDirectory=/opt/pense-bem-wars
 ExecStart=/opt/pense-bem-wars/hello
 Environment=HELLO_ADDR=127.0.0.1:8899
 Environment=HELLO_STORE=/opt/pense-bem-wars/boards.tsv
+
+# ⚠ mark: an unsigned POST is COUNTED and recorded as unsigned. `require` (401)
+# is one word away, and is the wrong default — a stranger who clones the public
+# firmware has no key, so `require` would silently 401 every board but this one
+# and the gate would read 1 forever for a false reason. A wrong-negative gate is
+# the expensive failure here; forged entries are visible in the other number.
+Environment=HELLO_HMAC_MODE=mark
+
+# ⚠ THE KEY IS NOT IN THIS FILE AND NOT IN GIT. root:hello 0640, so the service
+# can read it and cannot rewrite it (/etc is read-only under ProtectSystem).
+# ⚠ The service REFUSES TO START if this is missing or empty — deliberately.
+# Starting keyless would answer 200 to everything and mark every board unsigned,
+# so `signed` would read 0 and the honest reading of that is "everyone is
+# forging". A typo must stop the service, not invert a number quietly.
+EnvironmentFile=/etc/pense-bem-wars/hello.env
+
 Restart=always
 RestartSec=2
 
