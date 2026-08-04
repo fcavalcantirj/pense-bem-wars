@@ -33,23 +33,12 @@ export const metadata: Metadata = {
       'It stores zero answers. It derives all 14,850 of them from two constants.',
     images: ['/opengraph-image.png'],
   },
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
-  },
+  /* ⚠ NO `icons` BLOCK ON PURPOSE. app/icon.svg, app/favicon.ico and
+     app/apple-icon.png are App Router file conventions — Next.js emits the
+     <link> tags itself, and it also serves /favicon.ico, which used to 404.
+     Declaring `icons` here would OVERRIDE those conventions and is how the old
+     v0 placeholders stayed wired up. The light/dark pair is gone deliberately:
+     the mark carries its own dark tile, so it reads on either browser chrome. */
 }
 
 export const viewport: Viewport = {

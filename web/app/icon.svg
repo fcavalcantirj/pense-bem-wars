@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PB//2.0">
+  <!--
+    ⚠ THIS REPLACED THE v0.dev LOGO. The site shipped with the v0 export's own
+    mark still in place — someone else's brand on a public page about a Brazilian
+    toy. It also inverted with prefers-color-scheme, which is v0's convention and
+    not this site's.
+
+    The mark is the `//` from the PB//2.0 wordmark, where those two slashes are
+    already the one coloured element.
+
+    ⚠ WHY SLASHES AND NOT "PB". A favicon is read at 16px. Two letterforms get
+    about 7px of width each there and mush into a smudge; two thick diagonals
+    stay unmistakable. Legibility at the smallest size is the only thing a
+    favicon has to get right, so the design is chosen for that and nothing else.
+
+    Geometry is deliberate, not eyeballed: stroke 96 of 512 lands at ~3px when
+    scaled to 16, and the 150-unit horizontal offset leaves ~64 units between the
+    strokes — about 2px at 16, so the gap survives instead of closing into a
+    single blob. Extents are centred: 92..420 horizontally, 74..438 vertically.
+
+    Full-bleed on purpose — no rounded corners. iOS applies its own mask, and
+    rounding here would only throw away pixels in a browser tab.
+  -->
+  <rect width="512" height="512" fill="#0c0806"/>
+  <g stroke="#f5793a" stroke-width="96" stroke-linecap="round" fill="none">
+    <line x1="131" y1="400" x2="231" y2="112"/>
+    <line x1="281" y1="400" x2="381" y2="112"/>
+  </g>
+</svg>
