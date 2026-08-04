@@ -22,6 +22,21 @@ import { useLang } from '@/lib/i18n'
  * ⚠ ASCII AND NOT AN SVG, because this page is monospace type on black — a
  * drawn graphic is a foreign object here, and a terminal drawing is native.
  *
+ * ⚠⚠ SEVEN-BIT ASCII, NOT UNICODE BOX-DRAWING, AND THAT IS A SCAR.
+ * The first version used ─ │ ┌ ┘ ○ and shattered on the live page. Three
+ * theories were wrong before the measurement: the font DOES have those glyphs
+ * (checked the cmap) and they ARE monospaced (600/1000, same as every ASCII
+ * character). The actual cause is that box-drawing verticals only join when the
+ * line-height is exactly 1 — this page sets 1.15, so every row was cut apart.
+ * `+---+` corners have no such requirement: ASCII box art was designed for
+ * terminals where adjacent rows never touch, which is why it survives any
+ * leading. It is also, literally, what was asked for.
+ *
+ * ⚠ AND THE REAL LESSON: the first version was "verified" by COUNTING
+ * CHARACTERS. Every line was 47 wide and it still rendered as rubble. Character
+ * count is not alignment. This one was rendered in GeistMono at the page's own
+ * leading and looked at.
+ *
  * ⚠ TWO BUTTONS PER BOARD. The art on this site was rejected three times for
  * inventing hardware — a 4x3 keypad and a D-pad on a board that has two buttons.
  * Stylised is fine; wrong is not.
@@ -35,14 +50,14 @@ import { useLang } from '@/lib/i18n'
  * several hundred punctuation characters, which is noise, not a picture.
  */
 const DUEL = [
-  '┌─────────────┐                 ┌─────────────┐',
-  '│┌───────────┐│                 │┌───────────┐│',
-  '││ PENSE BEM ││                 ││ PENSE BEM ││',
-  '││  ready.   ││  )))  VS  (((   ││  ready.   ││',
-  '│└───────────┘│                 │└───────────┘│',
-  '│           ○ │                 │ ○           │',
-  '│           ○ │                 │ ○           │',
-  '└─────────────┘                 └─────────────┘',
+  '+-------------+                 +-------------+',
+  '| +---------+ |                 | +---------+ |',
+  '| |PENSE BEM| |                 | |PENSE BEM| |',
+  '| | ready.  | |  )))  VS  (((   | | ready.  | |',
+  '| +---------+ |                 | +---------+ |',
+  '|           o |                 | o           |',
+  '|           o |                 | o           |',
+  '+-------------+                 +-------------+',
 ]
 
 function DuelArt({ notBuilt }: { notBuilt: string }) {
@@ -50,7 +65,7 @@ function DuelArt({ notBuilt }: { notBuilt: string }) {
     <div className="pointer-events-none select-none">
       <pre
         aria-hidden="true"
-        className="font-mono text-[0.62rem] leading-[1.15] text-muted-foreground/70 lg:text-[0.78rem]"
+        className="font-mono text-[0.62rem] leading-tight text-muted-foreground/70 lg:text-[0.78rem]"
       >
         {DUEL.map((line, i) => (
           <span key={i}>
