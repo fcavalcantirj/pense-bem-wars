@@ -39,8 +39,7 @@ export const STRINGS = {
       body: 'The learning handheld a whole generation grew up with, rebuilt from the ground up on a US$15 board. Same soul. New brain. Open source, and working today.',
       cta: 'BUILD YOURS',
       alt: 'DISCOVER',
-      drag: 'DRAG THE DEVICE TO INSPECT IT →',
-      loading: 'LOADING DEVICE...',
+      scroll: 'SCROLL — SEE WHAT IT ACTUALLY DOES ↓',
     },
     features: {
       kicker: '// WHAT SHIPS TODAY',
@@ -139,8 +138,7 @@ export const STRINGS = {
       body: 'O brinquedo eletrônico com que uma geração inteira cresceu, refeito do zero numa placa de US$ 15. Mesma alma. Cérebro novo. Código aberto, e funcionando hoje.',
       cta: 'MONTE O SEU',
       alt: 'CONHEÇA',
-      drag: 'ARRASTE O APARELHO PARA INSPECIONAR →',
-      loading: 'CARREGANDO APARELHO...',
+      scroll: 'ROLE — VEJA O QUE ELE FAZ DE VERDADE ↓',
     },
     features: {
       kicker: '// O QUE JÁ FUNCIONA',
