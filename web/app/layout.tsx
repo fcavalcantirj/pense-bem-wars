@@ -1,6 +1,28 @@
 import type { Metadata, Viewport } from 'next'
 import { Space_Grotesk, JetBrains_Mono } from 'next/font/google'
+import { GoogleAnalytics } from '@next/third-parties/google'
 import './globals.css'
+
+/**
+ * ⚠ THE MEASUREMENT ID IS PUBLIC BY DESIGN. A GA4 id ships in the client bundle
+ * on every site that uses it — it identifies a property, it is not a credential.
+ * It is written here rather than in an env var so there is one obvious place to
+ * find it, and nothing about it needs protecting.
+ */
+const GA_ID = 'G-SPBLW9WS6E'
+
+/**
+ * ⚠ PRODUCTION ONLY. Vercel builds a deployment for every push, and every
+ * preview would otherwise report into the same property as the real site —
+ * so the launch-day numbers would include my own deploy checks. `localhost`
+ * would too. NEXT_PUBLIC_VERCEL_ENV is set by Vercel to production | preview |
+ * development and is exposed to the browser.
+ *
+ * ⚠ Fails CLOSED: if the variable is missing for any reason, analytics simply
+ * does not load. Missing data is recoverable; polluted data is not, because
+ * nothing afterwards can separate a real visitor from a preview hit.
+ */
+const analyticsEnabled = process.env.NEXT_PUBLIC_VERCEL_ENV === 'production'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -58,6 +80,7 @@ export default function RootLayout({
     >
       <body className="antialiased font-sans">
         {children}
+        {analyticsEnabled && <GoogleAnalytics gaId={GA_ID} />}
       </body>
     </html>
   )
