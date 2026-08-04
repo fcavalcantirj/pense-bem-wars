@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { Cpu, Download, Gamepad2 } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
+import { useBoardCount } from '@/lib/board-count'
 
 /**
  * ⚠ THIS SECTION USED TO SOLICIT MONEY, AND REPLACING IT CAME BEFORE ALL OTHER
@@ -20,60 +20,62 @@ const REPO = 'https://github.com/fcavalcantirj/pense-bem-esp32'
 const BOOKS = 'https://datassette.org/livros/pense-bem'
 const COFFEE = 'https://buymeacoffee.com/fcavalcantirj'
 const BOARD = 'https://www.aliexpress.com/w/wholesale-lilygo-t-display-esp32.html'
-const COUNT_API = 'https://api.pense-bem-wars.com/hello'
 
 /* ⚠ Icons and links here, copy in lib/i18n.tsx — indexed together. */
 const STEP_ICONS = [Cpu, Download, Gamepad2]
 const STEP_LINKS = [BOARD, REPO, BOOKS]
 
 /**
- * ⚠ Degrades to an em dash — never an error, never a spinner that hangs. Any
- * failure at all (offline, CORS, timeout, malformed body) is the same outcome:
- * we do not know, so we say so.
+ * The number this whole project turns on, given the weight it earns.
  *
- * ⚠ The wording is "boards that said hello", never "users". The endpoint stores
- * a random per-board UUID and nothing else, and the number is spoofable with one
- * curl — calling it a user count would claim something nobody measured.
+ * ⚠ IT USED TO BE A FOOTNOTE. It sat after the coffee button at `text-xs`, with
+ * the split at `0.65rem` and 70% opacity, as the last thing before the footer —
+ * on a page whose central ask is "star the repo, that star is the vote". Felipe
+ * saw it on his phone and the word he used was "hidden".
+ *
+ * ⚠ AND ONE CAUSE WAS A CLASS I ADDED: `text-right` inside a column that is
+ * `items-start` on mobile, which right-aligns text in a left-aligned container.
+ * On desktop the column is `sm:items-end`, so it looked deliberate there and
+ * stranded on a phone. A style bug that only exists at one breakpoint.
+ *
+ * ⚠ Degrades to an em dash — never a spinner that hangs, never a 0 standing in
+ * for unknown. On a page asking "has anyone built one", a confident zero is
+ * worse than an honest blank.
+ *
+ * ⚠ The wording is "boards that said hello", never "users". And "built their
+ * own" is not a caveat: the README asks people to build from source, so that is
+ * the ordinary path, not a lesser one.
  */
-function BoardCount() {
+function BoardStat() {
   const { t } = useLang()
-  const [count, setCount] = useState<number | null>(null)
-  const [split, setSplit] = useState<{ official: number; community: number } | null>(null)
-
-  useEffect(() => {
-    const ctrl = new AbortController()
-    const kill = setTimeout(() => ctrl.abort(), 4000)
-    fetch(COUNT_API, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (typeof d?.boards === 'number') setCount(d.boards)
-        // ⚠ RENDER ONLY. The server decides which build stamp counts as a
-        // release and does the addition; this reads two numbers it was handed.
-        // A regex or a sum here would be a second copy of a rule that lives in
-        // Go, and it would drift the first time the tag scheme changes — with
-        // both ends still showing plausible figures and nothing to notice.
-        if (typeof d?.official === 'number' && typeof d?.community === 'number') {
-          setSplit({ official: d.official, community: d.community })
-        }
-      })
-      .catch(() => {})
-      .finally(() => clearTimeout(kill))
-    return () => {
-      clearTimeout(kill)
-      ctrl.abort()
-    }
-  }, [])
+  const { boards, official, community, loaded } = useBoardCount()
 
   return (
-    <div className="text-right">
-      <p className="font-mono text-xs text-muted-foreground">
-        <span className="text-primary">{count === null ? '—' : count}</span>{' '}
-        {count === 1 ? t.build.boardsOne : t.build.boardsMany}
+    <div className="mt-12 rounded-lg border border-border bg-card px-6 py-8 text-center sm:py-10">
+      <p className="font-mono text-[0.7rem] tracking-[0.3em] text-muted-foreground">
+        {t.build.statKicker}
       </p>
-      {/* Absent until the split arrives — never a zero standing in for unknown. */}
-      {split && (
-        <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground/70">
-          {t.build.buildsSplit(split.official, split.community)}
+
+      {/*
+        The hero figure: one per view, display size, and deliberately NOT
+        `tabular-nums` — tabular gives every digit the width of a zero, which
+        reads loose at this size. Tabular belongs in columns that must align.
+
+        ⚠ min-h reserves the line before the fetch resolves, so the number
+        arriving does not jump the page under someone's thumb.
+      */}
+      <p className="mt-3 flex min-h-[3.5rem] items-center justify-center font-mono text-5xl font-bold leading-none text-primary sm:min-h-[4.5rem] sm:text-6xl">
+        {loaded ? boards : '—'}
+      </p>
+
+      <p className="mt-3 font-mono text-sm text-muted-foreground">
+        {boards === 1 ? t.build.boardsOne : t.build.boardsMany}
+      </p>
+
+      {/* Absent until it is known — never zeros standing in for unknown. */}
+      {loaded && official !== null && community !== null && (
+        <p className="mt-4 border-t border-border pt-4 font-mono text-xs text-muted-foreground">
+          {t.build.buildsSplit(official, community)}
         </p>
       )}
     </div>
@@ -124,6 +126,10 @@ export default function BuildYours() {
           ))}
         </ol>
 
+        {/* ⚠ ABOVE the ask, not after it. The evidence should motivate the
+            request, not trail it as a footnote. */}
+        <BoardStat />
+
         <div className="mt-12 flex flex-col gap-6 border-t border-border pt-10 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-mono text-sm">
@@ -152,7 +158,6 @@ export default function BuildYours() {
             >
               {t.build.coffee}
             </a>
-            <BoardCount />
           </div>
         </div>
       </div>

@@ -30,7 +30,7 @@ const STORAGE_KEY = 'pbw-lang'
 
 export const STRINGS = {
   en: {
-    nav: { status: 'SYS.ONLINE' },
+    nav: { status: 'SYS.ONLINE', counted: 'counted' },
     hero: {
       kicker: '// TRANSMISSION 001 — THE LEGEND RETURNS',
       title1: 'THINK WELL.',
@@ -127,6 +127,7 @@ export const STRINGS = {
       // are fake — the stamp cannot support that claim.
       buildsSplit: (official: number, community: number) =>
         `${official} on a release · ${community} built their own`,
+      statKicker: 'BOARDS THAT SAID HELLO',
     },
     footer: {
       left: 'PENSE BEM 2.0 — AN UNOFFICIAL LOVE LETTER TO A CLASSIC',
@@ -135,7 +136,7 @@ export const STRINGS = {
   },
 
   pt: {
-    nav: { status: 'SIST.ONLINE' },
+    nav: { status: 'SIST.ONLINE', counted: 'contadas' },
     hero: {
       kicker: '// TRANSMISSÃO 001 — A LENDA VOLTA',
       title1: 'PENSE BEM.',
@@ -228,6 +229,7 @@ export const STRINGS = {
       boardsMany: 'placas disseram olá',
       buildsSplit: (official: number, community: number) =>
         `${official} em release · ${community} compilaram a sua`,
+      statKicker: 'PLACAS QUE DISSERAM OLÁ',
     },
     footer: {
       left: 'PENSE BEM 2.0 — UMA CARTA DE AMOR NÃO OFICIAL A UM CLÁSSICO',
