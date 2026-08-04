@@ -37,12 +37,24 @@ import { useLang } from '@/lib/i18n'
  * count is not alignment. This one was rendered in GeistMono at the page's own
  * leading and looked at.
  *
- * ⚠ TWO BUTTONS PER BOARD. The art on this site was rejected three times for
- * inventing hardware — a 4x3 keypad and a D-pad on a board that has two buttons.
- * Stylised is fine; wrong is not.
+ * ⚠ TWO BUTTONS, SIDE BY SIDE ON THE BOTTOM EDGE — not stacked vertically.
+ * The first version stacked them and Felipe caught it against the real board.
+ * Three sources agree and all three were available before I drew it:
+ *   pense-bem-esp32.ino  ->  PIN_OK = 0 "LEFT button", PIN_SELECT = 35 "RIGHT"
+ *   the device photo     ->  on-screen hints read "< OK" and "segure = som >"
+ *   the board in his hand
+ * ⚠ And the labels are CENTRED ON THE BUTTON COLUMNS BY ARITHMETIC, not by eye:
+ * the (o) glyphs sit at columns 4 and 16, so each label starts at
+ * centre - len/2. This project has already shipped a hint that named a logical
+ * button while pointing at the wrong physical one, which is a coin flip the user
+ * loses half the time.
  *
- * ⚠ THE COLUMNS ARE LOAD-BEARING. Every line is exactly 47 characters: boards at
- * 0..14 and 32..46, the radio gap at 15..31. The slices below depend on that, so
+ * ⚠ The art on this site was also rejected three times for inventing hardware —
+ * a 4x3 keypad and a D-pad on a board that has two buttons. Stylised is fine;
+ * wrong is not.
+ *
+ * ⚠ THE COLUMNS ARE LOAD-BEARING. Every line is exactly 63 characters: boards at
+ * 0..20 and 42..62, the radio gap at 21..41. The slices below depend on that, so
  * editing a line without keeping its width repaints the wrong characters. The
  * alignment was verified by counting, not by eye.
  *
@@ -50,14 +62,14 @@ import { useLang } from '@/lib/i18n'
  * several hundred punctuation characters, which is noise, not a picture.
  */
 const DUEL = [
-  '+-------------+                 +-------------+',
-  '| +---------+ |                 | +---------+ |',
-  '| |PENSE BEM| |                 | |PENSE BEM| |',
-  '| | ready.  | |  )))  VS  (((   | | ready.  | |',
-  '| +---------+ |                 | +---------+ |',
-  '|           o |                 | o           |',
-  '|           o |                 | o           |',
-  '+-------------+                 +-------------+',
+  '+-------------------+                     +-------------------+',
+  '| +---------------+ |                     | +---------------+ |',
+  '| |   PENSE BEM   | |                     | |   PENSE BEM   | |',
+  '| |    ready.     | |   )))   VS   (((    | |    ready.     | |',
+  '| +---------------+ |                     | +---------------+ |',
+  '|  (o)         (o)  |                     |  (o)         (o)  |',
+  '+-------------------+                     +-------------------+',
+  '   OK        SELECT                          OK        SELECT  ',
 ]
 
 function DuelArt({ notBuilt }: { notBuilt: string }) {
@@ -65,13 +77,13 @@ function DuelArt({ notBuilt }: { notBuilt: string }) {
     <div className="pointer-events-none select-none">
       <pre
         aria-hidden="true"
-        className="font-mono text-[0.62rem] leading-tight text-muted-foreground/70 lg:text-[0.78rem]"
+        className="font-mono text-[0.68rem] leading-tight text-muted-foreground/70 lg:text-[0.95rem]"
       >
         {DUEL.map((line, i) => (
           <span key={i}>
-            {line.slice(0, 15)}
-            <span className="text-primary">{line.slice(15, 32)}</span>
-            {line.slice(32)}
+            {line.slice(0, 21)}
+            <span className="text-primary">{line.slice(21, 42)}</span>
+            {line.slice(42)}
             {'\n'}
           </span>
         ))}
