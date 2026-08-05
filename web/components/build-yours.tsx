@@ -60,7 +60,7 @@ function BoardStat() {
   const { boards, official, community, loaded } = useBoardCount()
 
   return (
-    <div className="mt-12 rounded-lg border border-border bg-card px-6 py-8 text-center sm:py-10">
+    <div className="mt-8 rounded-lg border border-border bg-card px-6 py-8 text-center sm:py-10 md:mt-12">
       <p className="font-mono text-[0.7rem] tracking-[0.3em] text-muted-foreground">
         {t.build.statKicker}
       </p>
@@ -95,7 +95,7 @@ export default function BuildYours() {
   const { t } = useLang()
 
   return (
-    <section id="build" className="border-t border-border px-6 py-24 md:px-12">
+    <section id="build" className="border-t border-border px-6 py-14 md:px-12 md:py-24">
       <div className="mx-auto max-w-6xl">
         <p className="font-mono text-xs tracking-[0.3em] text-primary">
           {t.build.kicker}
@@ -142,7 +142,7 @@ export default function BuildYours() {
           />
         </div>
 
-        <ol className="mt-12 grid gap-6 sm:grid-cols-3">
+        <ol className="mt-8 grid gap-6 sm:grid-cols-3 md:mt-12">
           {t.build.steps.map((s, i) => (
             <li
               key={s.title}
@@ -172,7 +172,7 @@ export default function BuildYours() {
 
         {/* Three short clips of it actually working. Linked out rather than
             embedded — see VIDEOS above. */}
-        <div className="mt-16 border-t border-border pt-10">
+        <div className="mt-10 border-t border-border pt-10 md:mt-16">
           <p className="font-mono text-xs tracking-[0.3em] text-primary">
             {t.build.videosKicker}
           </p>
@@ -199,7 +199,7 @@ export default function BuildYours() {
             request, not trail it as a footnote. */}
         <BoardStat />
 
-        <div className="mt-12 flex flex-col gap-6 border-t border-border pt-10 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-6 border-t border-border pt-10 sm:flex-row sm:items-center sm:justify-between md:mt-12">
           <div>
             <p className="font-mono text-sm">
               {t.build.nextLine}{' '}

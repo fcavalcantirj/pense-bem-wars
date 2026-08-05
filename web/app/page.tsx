@@ -98,11 +98,11 @@ function Shell() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-6 py-5 md:px-12">
+      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-4 py-5 sm:px-6 md:px-12">
         <p className="font-mono text-sm font-bold tracking-widest">
           PB<span className="text-primary">//</span>2.0
         </p>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           <LangToggle />
           <LiveCount />
         </div>

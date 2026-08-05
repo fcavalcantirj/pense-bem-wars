@@ -17,7 +17,7 @@ export default function Features() {
   const { t } = useLang()
 
   return (
-    <section id="features" className="border-t border-border px-6 py-24 md:px-12">
+    <section id="features" className="border-t border-border px-6 py-14 md:px-12 md:py-24">
       <div className="mx-auto max-w-6xl">
         <p className="font-mono text-xs tracking-[0.3em] text-primary">
           {t.features.kicker}
@@ -25,7 +25,7 @@ export default function Features() {
         <h2 className="mt-4 max-w-xl text-balance font-mono text-3xl font-bold tracking-tight md:text-4xl">
           {t.features.title}
         </h2>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 md:mt-12 lg:grid-cols-4">
           {t.features.today.map((f, i) => (
             <article
               key={f.code}
@@ -46,7 +46,7 @@ export default function Features() {
         </div>
 
         {/* Spec strip */}
-        <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-border pt-10 md:grid-cols-4">
+        <dl className="mt-10 grid grid-cols-2 gap-8 border-t border-border pt-10 md:mt-16 md:grid-cols-4">
           {t.features.specs.map(([term, def], i) => (
             <div key={term}>
               <dt className="font-mono text-xs tracking-widest text-muted-foreground">
@@ -73,7 +73,7 @@ export default function Features() {
           ))}
         </dl>
 
-        <div className="mt-24 border-t border-dashed border-border pt-16">
+        <div className="mt-12 border-t border-dashed border-border pt-10 md:mt-24 md:pt-16">
           <p className="font-mono text-xs tracking-[0.3em] text-muted-foreground">
             {t.features.nextKicker}
           </p>
