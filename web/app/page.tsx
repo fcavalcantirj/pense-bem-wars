@@ -3,6 +3,7 @@
 import Hero from '@/components/hero'
 import Features from '@/components/features'
 import BuildYours from '@/components/build-yours'
+import { useEffect, useRef, useState } from 'react'
 import { LangProvider, LangToggle, useLang } from '@/lib/i18n'
 import { BoardCountProvider, useBoardCount } from '@/lib/board-count'
 import { REPO } from '@/lib/links'
@@ -51,14 +52,18 @@ function LiveCount() {
  * the copy several times, and a fixed decorative link repeated in the tab order
  * is noise for anyone navigating by keyboard.
  */
-function ForkRibbon() {
+function ForkRibbon({ hidden }: { hidden: boolean }) {
   const { t } = useLang()
   return (
     <a
       href={REPO}
       target="_blank"
       rel="noreferrer"
-      className="fixed bottom-4 left-4 z-50 hidden rounded-md border border-border bg-card/90 px-3 py-2 font-mono text-xs text-muted-foreground backdrop-blur transition-colors hover:border-primary/50 hover:text-primary sm:block"
+      aria-hidden={hidden}
+      tabIndex={hidden ? -1 : undefined}
+      className={`fixed bottom-4 left-4 z-50 hidden rounded-md border border-border bg-card/90 px-3 py-2 font-mono text-xs text-muted-foreground backdrop-blur transition-all duration-200 hover:border-primary/50 hover:text-primary sm:block ${
+        hidden ? 'pointer-events-none translate-y-2 opacity-0' : 'opacity-100'
+      }`}
     >
       <span className="text-primary">{'//'}</span> {t.build.forkRibbon}
     </a>
@@ -67,6 +72,29 @@ function ForkRibbon() {
 
 function Shell() {
   const { t } = useLang()
+
+  /**
+   * ⚠ THE RIBBON COVERED THE FOOTER, and how that shipped is the lesson.
+   * It was placed bottom-left to clear the fixed header, and I then verified it
+   * against the header at three widths — the element I had just moved away from
+   * — and never against the footer, which is the OTHER thing living at the
+   * bottom. A fixed bottom-left element always collides with whatever sits at
+   * bottom-left once the page is scrolled to the end. Checking the constraint I
+   * was thinking about, and not the one I created.
+   *
+   * It now steps aside when the footer comes into view: floating while you read,
+   * gone by the time you reach the thing it would cover.
+   */
+  const footerRef = useRef<HTMLElement>(null)
+  const [footerVisible, setFooterVisible] = useState(false)
+
+  useEffect(() => {
+    const el = footerRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setFooterVisible(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   return (
     <>
@@ -86,9 +114,9 @@ function Shell() {
         <BuildYours />
       </main>
 
-      <ForkRibbon />
+      <ForkRibbon hidden={footerVisible} />
 
-      <footer className="border-t border-border px-6 py-8 md:px-12">
+      <footer ref={footerRef} className="border-t border-border px-6 py-8 md:px-12">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="font-mono text-xs text-muted-foreground">{t.footer.left}</p>
           <p className="font-mono text-xs text-muted-foreground">{t.footer.right}</p>
